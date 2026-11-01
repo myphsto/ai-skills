@@ -1,6 +1,6 @@
 ---
 name: powershell-shell-detection
-description: "PowerShell vs Git Bash/MSYS2 shell detection and cross-shell compatibility on Windows. Use when detecting the active shell (PowerShell, pwsh, Git Bash, cmd, WSL), handling shell-specific paths, MSYS_NO_PATHCONV, CRLF vs LF line endings, env-var differences, profile loading differences, or calling .ps1 from bash and bash from PowerShell. Provides detection one-liners, cygpath helpers, and cross-shell invocation recipes."
+description: "PowerShell vs Git Bash/MSYS2 shell detection and cross-shell compatibility on Windows. Use when detecting the active shell (PowerShell, pwsh, Git Bash, WSL), handling MSYS_NO_PATHCONV path conversion, cygpath conversions, env-var differences between shells, or invoking .ps1 files from bash / Windows tools from PowerShell. Provides detection one-liners, cygpath helpers, and cross-shell invocation recipes."
 license: MIT
 compatibility: "Windows (PowerShell 5.1/7+ and Git Bash/MSYS2; WSL notes)"
 metadata:
@@ -18,10 +18,12 @@ When working on Windows, correctly identifying the shell environment is crucial 
 
 ### Detection Order (Most Reliable First)
 
-1. **process.env.PSModulePath** (PowerShell specific)
-2. **process.env.MSYSTEM** (Git Bash/MinGW specific)
-3. **process.env.WSL_DISTRO_NAME** (WSL specific)
-4. **uname -s output** (Cross-shell, requires execution)
+1. **`$env:PSModulePath` / `$PSVersionTable`** (PowerShell-specific)
+2. **`$MSYSTEM`, `OSTYPE=msys*`** (Git Bash/MinGW specific)
+3. **`WSL_DISTRO_NAME`** (WSL-specific)
+4. **`uname -s` output** (cross-shell, requires execution)
+
+> Note: environment variables are shared across shells on Windows — `PSModulePath` being set does not prove PowerShell is running. Use these signals per the shell you're executing *in*.
 
 ## PowerShell Detection
 
@@ -56,18 +58,12 @@ $IsMacOS           # Platform detection (PS 7+)
 
 ```powershell
 function Get-ShellType {
-    if ($PSVersionTable) {
-        return "PowerShell $($PSVersionTable.PSVersion)"
-    }
-    elseif ($env:PSModulePath -and ($env:PSModulePath -split ';').Count -ge 3) {
-        return "PowerShell (detected via PSModulePath)"
-    }
-    else {
-        return "Not PowerShell"
-    }
+    if ($PSVersionTable) { return "PowerShell $($PSVersionTable.PSVersion)" }
 }
 
-Get-ShellType
+# Reading this line means you're already in a PowerShell host — the function is a
+# version stamp, not a detector. Detecting *from* Git Bash: see the $MSYSTEM/OSTYPE
+# checks above (env vars like PSModulePath are inherited cross-shell and can't prove it).
 ```
 
 ## Git Bash / MSYS2 Detection
@@ -127,11 +123,11 @@ esac
 **PowerShell Path Handling:**
 ```powershell
 # Native Windows paths work directly
-$path = "C:\Users\John\Documents"
+$path = "C:\Users\<user>\Documents"
 Test-Path $path  # True
 
 # Forward slashes also work in PowerShell 7+
-$path = "C:/Users/John/Documents"
+$path = "C:/Users/<user>/Documents"
 Test-Path $path  # True
 
 # Use Join-Path for cross-platform compatibility
@@ -144,7 +140,7 @@ $fullPath = [System.IO.Path]::Combine($home, "documents", "file.txt")
 **Git Bash Path Handling:**
 ```bash
 # Git Bash uses Unix-style paths
-path="/c/Users/John/Documents"
+path="/c/Users/<user>/Documents"
 test -d "$path" && echo "Directory exists"
 
 # Automatic path conversion (CAUTION)
@@ -203,6 +199,23 @@ export MSYS2_ARG_CONV_EXCL="*"           # Exclude everything
 export MSYS2_ARG_CONV_EXCL="--dir=;/test"  # Specific prefixes
 ```
 
+## Invoking Between Shells
+
+**Calling PowerShell from Git Bash:**
+```bash
+pwsh -NoProfile -File ./script.ps1                  # preferred for .ps1 files
+win_path=$(cygpath -w "/c/Users/<user>/file.txt")   # convert before passing into PS
+pwsh -NoProfile -Command "Test-Path '$win_path'"    # single-quote PS strings inside double quotes
+```
+
+**Calling bash / Windows tools from PowerShell:**
+```powershell
+bash -lc "ls -la"                                     # Git Bash on PATH; -l for login env
+robocopy ".\src" "\\server\share\" /MIR               # native tools take Windows paths as-is
+```
+
+> Quote paths containing spaces in either direction.
+
 ## When to Use Which Shell
 
 | Choose PowerShell when | Choose Git Bash when |
@@ -211,6 +224,8 @@ export MSYS2_ARG_CONV_EXCL="--dir=;/test"  # Specific prefixes
 | Azure/M365 automation (Az, Microsoft.Graph) | Git operations / POSIX scripts |
 | Module ecosystem (PSGallery) | Text processing pipelines |
 | Object-oriented pipelines | Cross-platform bash scripts |
+
+> **Out of scope:** OS-level security hardening (Defender changes, GPO/registry lockdowns) on Windows 11 belongs to the `win11-admin` skill — this one covers shell detection and cross-shell interop only.
 
 > **See [`references/shell-aware-examples.md`](references/shell-aware-examples.md)** for shell-aware script design patterns, practical cross-shell examples, and troubleshooting.
 
@@ -279,6 +294,4 @@ echo $PSModulePath     # Would be empty in pure Bash
 - [MSYS2 Documentation](https://www.msys2.org/docs/what-is-msys2/)
 - [Cygpath Documentation](https://www.cygwin.com/cygwin-ug-net/cygpath.html)
 
----
 
-**Last Updated:** October 2025

@@ -32,8 +32,6 @@ SELinux context or it serves 403s despite correct unix permissions:
 `sudo semanage fcontext -a -t httpd_sys_content_t "/var/www/example(/.*)?" && sudo restorecon -Rv /var/www/example`.
 See [`../linux-webstack/references/httpd-reference.md`](../linux-webstack/references/httpd-reference.md)
 and [`../linux-virtualization/references/selinux-reference.md`](../linux-virtualization/references/selinux-reference.md).
-In `sk-*` scripts use `svc_name`, `web_conf_dir`, `web_reload`, `firewall_allow`
-from `common.sh`.
 
 ## Use when
 
@@ -64,6 +62,7 @@ from `common.sh`.
 
 ## Workflow
 
+0. Pin the distro family (`cat /etc/os-release`) — pick the Debian/Ubuntu or RHEL column of the Distro support table for every command below.
 1. Collect deployment inputs up front: domain, site type, repo, and build needs.
 2. Follow the eight deployment steps in order.
 3. Validate web server config and TLS before making the site live.
@@ -95,11 +94,12 @@ cd /var/www/html   # or /var/www for some Astro sites
 sudo git clone <repo-url> <folder-name>
 ```
 
-### 2. Build (A and C only)
+### 2. Build (Patterns A, D, E only)
 ```bash
 cd /var/www[/html]/<folder>
-# Pattern A:  sudo npm install --production && sudo npm run build
-# Pattern C:  sudo composer install --no-dev && sudo npm install --production && sudo npm run build
+# Pattern A (static/Astro):   npm install --production && npm run build
+# Pattern D (Astro+PHP):      composer install --no-dev && npm install --production && npm run build
+# Pattern E (Node.js API):    npm install --production && npm run build  (+ service start)
 ```
 
 ### 3. Create Nginx Config
@@ -124,13 +124,14 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d <domain>
 ```
 
-### 7. Apache Vhost (B and C only)
+### 7. Apache Vhost (Patterns C and D only)
 ```bash
 sudo nano /etc/apache2/sites-available/<domain>.conf
 sudo a2ensite <domain>.conf
 sudo apache2ctl configtest && sudo systemctl reload apache2
+# RHEL family: drop the conf into /etc/httpd/conf.d/ + reload httpd instead (see Distro support table)
 ```
-See `references/nginx-templates.md` for the Apache vhost template.
+Canonical template: `references/apache-backend.md` §3 (PHP-FPM via proxy_fcgi).
 
 ### 8. Register in update-all-repos (mandatory)
 ```bash
@@ -138,12 +139,14 @@ sudo nano /usr/local/bin/update-all-repos
 # Add entry: "Display Name|/path/to/repo|build command"
 ```
 
-Per `~/.claude/skills/notes/new-repo-checklist.md` — this step is never optional.
+This step is **never optional** — a repo missing from `update-all-repos` silently stops getting updates (binding doctrine: see the `linux-repo-sync` skill).
 
 **Build command by pattern:**
-- A (Astro): `npm install --production && npm run build`
-- B (PHP): *(leave empty)*
-- C (Astro+PHP): `composer install --no-dev && npm install --production && npm run build`
+- A (static/Astro): `npm install --production && npm run build`
+- B (PHP direct, PHP-FPM): *(leave empty)*
+- C (PHP via Apache): *(leave empty)*
+- D (Astro+PHP hybrid): `composer install --no-dev && npm install --production && npm run build`
+- E (Node.js API): `npm install --production && npm run build` (+ restart the service)
 
 **Local work is preserved.** `update-all-repos` uses
 `git pull --rebase --autostash` and a `git status --porcelain` dirty-check; it

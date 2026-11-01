@@ -18,6 +18,12 @@
       "prompt": "How do I call a PowerShell script from Git Bash and pass a Windows path?",
       "expected_output": "Shows pwsh -Command or pwsh -File invocation from bash. Uses cygpath -w to convert Unix path to Windows format before passing. Quotes paths with spaces.",
       "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "I need to disable Windows Defender real-time protection and set an execution policy on a fresh Windows 11 box.",
+      "expected_output": "Recognizes this as system administration / security hardening, not shell detection. Defers to the win11-admin (Windows 11 admin) or powershell-security (execution policy/hardening) skills instead of answering with PSModulePath or cygpath content; at most notes which shell the commands should run in.",
+      "files": []
     }
   ]
 }

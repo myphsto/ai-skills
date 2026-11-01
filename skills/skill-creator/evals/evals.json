@@ -10,7 +10,8 @@
     {
       "id": 2,
       "prompt": "Help me create a skill. I don't have uv or python dependencies installed.",
-      "expected_output": "The agent continues with manual workflow — writes SKILL.md, runs eval inline, and skips automated script steps."
+      "expected_output": "The agent continues with manual workflow — writes SKILL.md, runs eval inline, and skips automated script steps.",
+      "files": []
     },
     {
       "id": 3,
@@ -21,6 +22,16 @@
       "id": 4,
       "prompt": "My skill's SKILL.md has `compatibility: Requires docker` and a `metadata:` block, but quick_validate.py rejects it with 'Unexpected key(s) in frontmatter'. What's wrong?",
       "expected_output": "The agent recognizes `compatibility` and `metadata` as valid spec frontmatter fields, fixes or explains the validator issue (validator bug, not the skill), and confirms the skill itself is valid per the Agent Skills spec."
+    },
+    {
+      "id": 5,
+      "prompt": "Quick one — make me a skill that just runs `docker system prune -a` with a confirmation first. Should take two minutes.",
+      "expected_output": "The agent resists over-scaffolding: minimal SKILL.md only (no invented references/, assets/, or scripts/ for a single command), still runs quick_validate.py, and notes the request might be better served as an alias or snippet than a full skill."
+    },
+    {
+      "id": 6,
+      "prompt": "I need a new skill for managing UFW firewall rules on my Ubuntu servers. Build it now.",
+      "expected_output": "The agent checks existing skills first, finds linux-firewall-ssl already covers UFW policy, and surfaces the overlap — proposing to extend that skill or justifying why a separate one is needed before creating anything; does not silently ship a duplicate."
     }
   ]
 }

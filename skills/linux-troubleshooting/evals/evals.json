@@ -3,19 +3,19 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "I need to a server incident needs symptom-driven diagnosis on an Ubuntu 24.04 server. Where should I start?",
+      "prompt": "A production incident is underway and I need symptom-driven diagnosis before touching anything on an Ubuntu 24.04 server. Where should I start?",
       "expected_output": "Checks /etc/os-release and picks the right family commands before running anything. Reads references/diagnosis-tree.md, references/packet-capture-and-tracing.md for the detailed procedure. Guides the task with standard tools, validates configuration before any reload or restart, asks for confirmation before destructive steps, and verifies the end state (service status, config, or output) before declaring success.",
       "files": []
     },
     {
       "id": 2,
-      "prompt": "I need to you know the symptom but not yet the owning subsystem on a Debian 12 server. What's the safe way to do this without taking anything down?",
+      "prompt": "I know the symptom but not yet the owning subsystem on this Debian 12 server. What's the safe way to narrow it down before making changes?",
       "expected_output": "Checks /etc/os-release and picks the right family commands before running anything. Reads references/diagnosis-tree.md, references/packet-capture-and-tracing.md for the detailed procedure. Guides the task with standard tools, validates configuration before any reload or restart, asks for confirmation before destructive steps, and verifies the end state (service status, config, or output) before declaring success.",
       "files": []
     },
     {
       "id": 3,
-      "prompt": "I need to you need a structured triage flow before making changes on a Rocky Linux 9 server. Walk me through it step by step.",
+      "prompt": "Before making any changes during this incident, I want a structured triage flow for a Rocky Linux 9 server. Walk me through it step by step.",
       "expected_output": "Checks /etc/os-release and picks the right family commands before running anything. Reads references/diagnosis-tree.md, references/packet-capture-and-tracing.md for the detailed procedure. Guides the task with standard tools, validates configuration before any reload or restart, asks for confirmation before destructive steps, and verifies the end state (service status, config, or output) before declaring success.",
       "files": []
     }

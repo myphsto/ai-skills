@@ -1,7 +1,7 @@
 # Nginx & Apache Vhost Templates
 
 
-Full copy-pasteable Nginx vhost templates for every deployment pattern handled by the `linux-site-deployment` skill: Astro/static, PHP direct via PHP-FPM, PHP via Apache on port 8080, Astro+PHP hybrid, and Node.js reverse-proxy. Each template survives `certbot --nginx --expand` cleanly (certbot inserts the SSL directives without clobbering the rest), includes the HTTP-to-HTTPS redirect with the ACME challenge exemption, modern TLS, security headers, long-lived cache headers for static assets, and error pages. The Apache-on-8080 backend template used by patterns B and C appears at the end, together with the snippet library every template references.
+Full copy-pasteable Nginx vhost templates for every deployment pattern handled by the `linux-site-deployment` skill: Astro/static, PHP direct via PHP-FPM, PHP via Apache on port 8080, Astro+PHP hybrid, and Node.js reverse-proxy. Each template survives `certbot --nginx --expand` cleanly (certbot inserts the SSL directives without clobbering the rest), includes the HTTP-to-HTTPS redirect with the ACME challenge exemption, modern TLS, security headers, long-lived cache headers for static assets, and error pages. The Apache-on-8080 backend variant for patterns C and D appears at the end (the canonical FPM vhost lives in `apache-backend.md`), together with the snippet library every template references.
 
 ## Table of contents
 
@@ -339,7 +339,7 @@ server {
 
 ## 6. Pattern E — Node.js reverse-proxy
 
-Use for a Node.js API (Express, Fastify, NestJS) or any long-running HTTP service that listens on a loopback port. The systemd unit lives in `linux-webstack` (`references/config-patterns.md`).
+Use for a Node.js API (Express, Fastify, NestJS) or any long-running HTTP service that listens on a loopback port. The matching systemd unit pattern ships with the sibling `linux-webstack` skill — copy it from that skill's references.
 
 File: `/etc/nginx/sites-available/<domain>.conf`
 
@@ -403,6 +403,8 @@ server {
 ---
 
 ## 7. Apache backend vhost template (port 8080)
+
+**Canonical vhost:** [`apache-backend.md`](apache-backend.md) §3 — this stack runs PHP-FPM via `mod_proxy_fcgi`. Use the variant below only for legacy apps that require mod_php/.htaccess; never paste both for one site.
 
 Required by Patterns C and D. Apache listens **only** on `127.0.0.1:8080` — never on a public address. Verify `/etc/apache2/ports.conf` contains only:
 

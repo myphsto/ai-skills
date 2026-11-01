@@ -1,6 +1,6 @@
 ---
 name: powershell-master
-description: "PowerShell hub skill for cross-platform scripting, CI/CD, debugging, optimization, and module discovery. Use when a general PowerShell 7+ question is not covered by a specialized skill. Do not use for: security (use powershell-security), 7.5/7.6 features or PSResourceGet (use powershell-75-features), shell detection (use powershell-shell-detection), 2025 breaking changes (use powershell-2025-changes), or Windows admin (use win11-admin)."
+description: "PowerShell hub skill for cross-platform scripting, CI/CD, debugging, optimization, and module discovery. Use when a general PowerShell 7+ question is not covered by a specialized skill. Do not use for: security (use powershell-security), 7.5/7.6 features, PSResourceGet, or += operator perf tuning (use powershell-75-features), shell detection (use powershell-shell-detection), 2025 breaking changes (use powershell-2025-changes), or Windows admin (use win11-admin)."
 license: MIT
 compatibility: "PowerShell 7+ (pwsh) on Windows, Linux, or macOS; Windows PowerShell 5.1 for legacy notes"
 metadata:
@@ -50,19 +50,19 @@ Use for general PowerShell questions **not** covered by the specialized skills a
 > **See `powershell-75-features` for PSResourceGet coverage**
 
 ```powershell
-# Modern (recommended)
+# Modern: PSResourceGet (version specifics and 7.5/7.6 behavior -> powershell-75-features)
 Install-PSResource -Name Az -Scope CurrentUser
 Find-PSResource -Name "*Azure*"
-Update-PSResource -Name Az
-Get-InstalledPSResource
 
-# Legacy (still works)
+# Legacy fallback (works without the newer modules)
 Install-Module -Name Az -Scope CurrentUser -Force
 ```
 
 ---
 
 ## Performance Optimization
+
+> Version-specific operator benchmarks (`+=` array append, etc.) and 7.5/7.6 changes belong to the `powershell-75-features` skill; this section covers version-agnostic guidance only.
 
 ```powershell
 # Parallel ForEach (PS 7+)
@@ -77,8 +77,7 @@ Install-Module -Name Az -Scope CurrentUser -Force
 # Use -Filter parameter when available
 Get-ChildItem -Path C:\ -Filter *.log -Recurse
 
-# Collect array items (pre-7.5: ArrayList/List avoid per-append reallocation)
-# On PowerShell 7.5+ the += array-append optimization (~20x vs 7.4) makes += fine too
+# ArrayList / List for long-lived collections (version-specific += notes: see powershell-75-features)
 $list = [System.Collections.ArrayList]::new()
 1..1000 | ForEach-Object { [void]$list.Add($_) }
 ```
@@ -180,12 +179,11 @@ Import-Module -Name Az
 ```
 
 ### Array Concatenation Performance
-```powershell
-# PowerShell 7.5+ : optimized += is fast (~20x vs 7.4); prefer += for clarity
-$items = @()
-foreach ($i in 1..10000) { $items += $i }
 
-# Pre-7.5: += reallocates the array every iteration - use List<T> or ArrayList
+> `+=` vs `List<T>` benchmarks and PowerShell 7.5+ optimizer behavior: covered in detail by the **powershell-75-features** skill (its `cicd-benchmarks.md` reference).
+
+```powershell
+# Long-lived collections: List avoids reallocation on every append
 $list = [System.Collections.Generic.List[object]]::new()
 $list.Add($item)
 ```

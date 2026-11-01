@@ -1,7 +1,7 @@
 # Server Provisioning — Full Commands
 
 
-Complete, ordered command reference for provisioning a fresh Ubuntu 22.04 / 24.04 (or Debian 12) server destined for production web hosting. Every section lists the exact commands to run, the expected output, and the verification step that must pass before moving on. The target end-state is a hardened server running the Nginx + Apache + PHP-FPM + MySQL + PostgreSQL + Redis stack with fail2ban, certbot auto-renewal, unattended security updates, rclone for backups, and the linux-skills repository cloned into `~/.claude/skills`. Nothing here depends on the `sk-*` scripts — those are optional wrappers; the commands below are the canonical procedure and always work.
+Complete, ordered command reference for provisioning a fresh Ubuntu 22.04 / 24.04 (or Debian 12) server destined for production web hosting. Every section lists the exact commands to run, the expected output, and the verification step that must pass before moving on. The target end-state is a hardened server running the Nginx + Apache + PHP-FPM + MySQL + PostgreSQL + Redis stack with fail2ban, certbot auto-renewal, unattended security updates, and rclone configured for backups. Step 10 optionally installs this skill catalog for an agentic CLI on the server. The commands below are the canonical procedure and always work.
 
 ## Table of contents
 
@@ -14,9 +14,19 @@ Complete, ordered command reference for provisioning a fresh Ubuntu 22.04 / 24.0
 7. Databases (MySQL 8, PostgreSQL, Redis)
 8. Supporting tools (fail2ban, certbot, rclone, msmtp, Node.js)
 9. Nginx snippets library
-10. Clone linux-skills into ~/.claude/skills
+10. Install the skill catalog for your agent CLI (optional)
 11. Post-install verification
 12. Sources
+
+---
+
+## Step 0 — Pin the distro family first
+
+The commands below are written for Ubuntu/Debian (apt). Before starting, confirm which column of SKILL.md's "Distro support" matrix applies to this host:
+
+```bash
+cat /etc/os-release    # ID=ubuntu/debian → apt steps below; RHEL family (rhel/rocky/alma/fedora) → dnf equivalents from the matrix
+```
 
 ---
 
@@ -639,48 +649,34 @@ curl -sI http://127.0.0.1/ | grep -i '^server:'
 
 ---
 
-## 10. Clone linux-skills into ~/.claude/skills
+## 10. Install the skill catalog for your agent CLI (optional)
 
-linux-skills IS the Claude Code skills directory. Cloning it to `~/.claude/skills` makes every skill load automatically whenever Claude Code starts on this server.
+If an agentic CLI runs on this server and should auto-load this catalog, clone the repo once outside the install dir and symlink each skill into your agent's skills location — `~/.agents/skills` is the cross-client convention; see the skill-creator skill's Install Locations table for per-agent dirs. Replace `<linux-skills-repo-url>` with the actual repo URL before running.
 
 ```bash
-sudo -u administrator bash <<'EOF'
-mkdir -p ~/.claude
-cd ~/.claude
-if [ -d skills/.git ]; then
-    cd skills && git pull
+# Run as the server's admin (non-root) user
+SKILLS_DIR="$HOME/.agents/skills"   # adjust to your agent's install location
+REPO="<linux-skills-repo-url>"
+SRC="$HOME/ai-skills-source"
+
+mkdir -p "$SKILLS_DIR"
+if [ -d "$SRC/.git" ]; then
+    git -C "$SRC" pull
 else
-    git clone <linux-skills-repo-url> skills
+    git clone "$REPO" "$SRC"
 fi
-EOF
-
-# Wire up the two update helpers that every skill references
-sudo cp /home/administrator/.claude/skills/scripts/update-all-repos /usr/local/bin/update-all-repos
-sudo chmod +x /usr/local/bin/update-all-repos
-
-sudo tee /usr/local/bin/update-repos >/dev/null <<'EOF'
-#!/bin/bash
-exec /usr/local/bin/update-all-repos "$@"
-EOF
-sudo chmod +x /usr/local/bin/update-repos
-
-# Symlink server-audit.sh as /usr/local/bin/check-server-security
-sudo ln -sf /home/administrator/.claude/skills/scripts/server-audit.sh \
-    /usr/local/bin/check-server-security
-sudo chmod +x /usr/local/bin/check-server-security
-
-# (Optional) run the setup helper that the repo ships
-sudo -u administrator bash /home/administrator/.claude/skills/scripts/setup-claude-code.sh
+for d in "$SRC"/skills/*/; do
+    ln -sfn "${d%/}" "$SKILLS_DIR/$(basename "$d")"
+done
 ```
 
 **Verify:**
 
 ```bash
-ls /home/administrator/.claude/skills/
-# Expected: CLAUDE.md, linux-webstack/, linux-site-deployment/, ...
+ls -l "$HOME/.agents/skills" | head
+# Expected: symlinks for linux-*/ powershell-*/ skill-creator -> ~/ai-skills-source/skills/<name>
 
-which update-all-repos check-server-security
-# Expected: /usr/local/bin/update-all-repos, /usr/local/bin/check-server-security
+git -C "$SRC" status --short && echo "catalog up to date"
 ```
 
 ---
@@ -734,12 +730,9 @@ sudo certbot renew --dry-run
 # Expected: "No renewals were attempted" (0 certs) or "Congratulations, all renewals succeeded"
 ```
 
-### 11.6 Run the bundled audit
+### 11.6 Security sweep
 
-```bash
-sudo check-server-security
-# Expected: every check PASS. Investigate any FAIL before going to production.
-```
+Run the hardening skills' verification checks against this box — firewall/TLS exposure per `linux-firewall-ssl`, sudo/SSH/key review per `linux-access-control`, jail status per `linux-intrusion-detection`. Investigate every finding before putting the server into production.
 
 ### 11.7 Write down what you just built
 

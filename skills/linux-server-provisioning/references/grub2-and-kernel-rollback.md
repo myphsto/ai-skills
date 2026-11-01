@@ -22,7 +22,7 @@ Use `linux-disaster-recovery` when GRUB itself is broken or unbootable.
 5. Kernel lifecycle: install, keep N, remove
 6. Rolling back to a known-good kernel after a panic
 7. Serial console and timeout basics
-8. The sk-kernel-rollback helper
+8. Optional: wrapping the rollback in your own script
 9. Sources
 
 ---
@@ -246,12 +246,9 @@ sudo grub-set-default 0             # or the exact saved-entry id from §3
 sudo update-grub
 ```
 
-Or use the helper, which does the list-and-set safely with confirmation:
-
-```bash
-sudo sk-kernel-rollback              # interactive: pick a prior kernel, confirm
-sudo sk-kernel-rollback --list       # read-only listing
-```
+If you do this often, wrap steps 1–2 in your own small script (see §8) so it
+lists first, shows exactly what it will change, and asks for confirmation
+before touching the default.
 
 **Step 4 — Remove or blacklist the bad kernel** so it cannot be selected again
 and a future update does not re-promote it:
@@ -319,25 +316,24 @@ to 5–10s on any host you might have to recover by hand.
 
 ---
 
-## 8. The sk-kernel-rollback helper
+## 8. Optional: wrapping the rollback in your own script
 
-`sk-kernel-rollback` is the convenience wrapper for §6 step 3. It is **never
-required** — every action above is a plain command — but it removes the
-error-prone parts (matching kernel paths/indices to titles) and always confirms
-before changing the default.
+No such helper ships with this catalog — §6 is complete as plain commands. If
+you roll one yourself around §6 step 3, keep these properties (they remove the
+error-prone parts, e.g. matching kernel paths/indices to menu titles):
 
-- `sudo sk-kernel-rollback --list` — read-only. Lists installed kernels, marks
-  the running one and the current default, on either family.
-- `sudo sk-kernel-rollback` — interactive. Lists prior kernels, lets you pick
-  one, shows exactly what it will do, and sets it as the GRUB default **after you
-  confirm** (`grubby --set-default` on RHEL; `grub-set-default` + `update-grub`
-  on Debian). It regenerates config only on the family that needs it.
-- `sudo sk-kernel-rollback --to <version>` — non-interactive target by `uname -r`
-  style version string.
+- Read-only listing first: installed kernels, marking the running one and the
+  current default (`uname -r`; `grubby --default-kernel` on RHEL; GRUB index on
+  Debian), on either family.
+- Interactive pick that shows exactly what it will do and sets the GRUB default
+  **only after you confirm** — via `grubby --set-default` on RHEL or
+  `grub-set-default` + `update-grub` on Debian; regenerate config only for the
+  family that needs it.
+- A non-interactive mode taking a `uname -r`-style version string as target.
 
-It uses the `common.sh` contract: `set -uo pipefail`, `require_root` for the
-mutate path, `detect_distro`/`require_family any`, `confirm` before applying,
-`--dry-run` to preview, and an audit-log entry on change.
+Hygiene for such a script: `set -uo pipefail`, root required for the mutate
+path, distro/family detection up front, `--dry-run` to preview before applying,
+and an audit-log entry on change.
 
 ---
 

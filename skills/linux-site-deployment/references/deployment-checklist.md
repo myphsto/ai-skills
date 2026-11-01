@@ -1,7 +1,7 @@
 # Site Deployment Checklist
 
 
-An ordered, end-to-end checklist for deploying a new site to an Ubuntu/Debian server running the Nginx + Apache + PHP-FPM dual stack. Every step includes the exact command to run, the expected result, and what to do if it fails. The 8-step sequence is followed by a post-deploy verification block and a tested rollback procedure — so a bad deploy can be undone in under two minutes without leaving the server in a broken state.
+An ordered, end-to-end checklist for deploying a new site to an Ubuntu/Debian server running the Nginx + Apache + PHP-FPM dual stack. Commands shown are Debian/Ubuntu variants — RHEL-family substitutions (conf.d drop-in, firewalld, SELinux labeling) come from the Distro support table in SKILL.md. Every step includes the exact command to run, the expected result, and what to do if it fails. The 8-step sequence is followed by a post-deploy verification block and a tested rollback procedure — so a bad deploy can be undone in under two minutes without leaving the server in a broken state.
 
 ## Table of contents
 
@@ -60,7 +60,7 @@ sudo chown -R www-data:www-data /var/www/html/<folder>
 - `Permission denied (publickey)`: server has no SSH key for the git host.
 - `No space left on device`: clean up `/var/www` before retrying.
 
-### Step 2 — Build (Patterns A and E only)
+### Step 2 — Build (Patterns A, D, E only)
 
 ```bash
 cd /var/www/html/<folder>
@@ -218,7 +218,7 @@ Build commands by pattern:
 
 **Local work is preserved.** `update-all-repos` uses `git pull --rebase --autostash` with a `git status --porcelain` dirty-check — it never runs `git reset --hard` or `git clean -fd`. Uncommitted edits to tracked files are stashed and re-applied; untracked files are left in place. On a rebase conflict it stops and reports the recovery path. See the `linux-repo-sync` skill for the binding doctrine.
 
-Per `~/.claude/skills/notes/new-repo-checklist.md`, this step is **not optional** — if the repo is not in `update-all-repos` it will silently stop getting updates.
+This step is **not optional** — if the repo is not in `update-all-repos` it will silently stop getting updates.
 
 ---
 

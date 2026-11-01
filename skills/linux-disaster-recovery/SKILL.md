@@ -1,6 +1,6 @@
 ---
 name: linux-disaster-recovery
-description: "Use when recovering MySQL data, application files, configuration, boot state, or filesystems from a verified backup after loss or corruption; use linux-troubleshooting first when the fault may be recoverable without restore."
+description: "Use when recovering MySQL/MariaDB or PostgreSQL data, application files, configuration, boot state, or filesystems from a verified backup after loss or corruption; use linux-troubleshooting first when the fault may be recoverable without restore."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:
@@ -71,7 +71,7 @@ rebuild** (`dracut -f`, not `update-initramfs`). Root is usually XFS — use
 
 ## Workflow
 
-Before selecting a restore point, use the two-family validation and recovery reference. Qualify the backup and target filesystem, test the smallest isolated restore, preserve the current target, and record application-level validation. If a recovery check is unavailable, report the narrowest recoverable scope and keep the action open; do not treat a successful file extraction as proof that the service or data is recovered.
+Before selecting a restore point, check this skill's Distro support matrix — RHEL/Debian tooling diverges on GRUB regeneration, initramfs rebuilds, and root-filesystem repair. Then qualify the backup and target filesystem, test the smallest isolated restore, preserve the current target, and record application-level validation. If a recovery check is unavailable, report the narrowest recoverable scope and keep the action open; do not treat a successful file extraction as proof that the service or data is recovered.
 
 1. Stabilise the incident, preserve current state, and confirm restore is necessary.
 2. Define RPO/RTO, exact scope, target, authority, and rollback; stop if any required decision is absent.
@@ -150,6 +150,10 @@ zcat backup.sql.gz | mysql -u root -p <database>
 sudo systemctl start php8.3-fpm apache2 nginx
 ```
 
+For DB-specific recovery beyond file-level restore (binlog/WAL point-in-time
+recovery, replication re-pointing, authentication), route to `linux-mysql-mariadb`
+or `linux-postgresql`.
+
 ## Emergency Checklist
 
 ```bash
@@ -163,25 +167,13 @@ sudo systemctl stop <service>
 # 4. Restart all services
 sudo systemctl start nginx mysql php8.3-fpm apache2
 
-# 5. Re-run security audit
-sudo bash ~/.claude/skills/scripts/server-audit.sh
+# 5. Re-run your hardening sweeps (firewall/TLS, access control) per the relevant skills
 
 # 6. Clean up
 rm -rf ~/restore/
 ```
 
 ## Demo/Dev Reset (Git-Tracked SQL Dump Pattern)
-
-Some apps ship a git-tracked SQL dump as the demo DB source of truth.
-A reset script drops and recreates from that dump:
-
-```bash
-ls /usr/local/bin/reset-*           # find available reset scripts
-sudo reset-<app>-from-git           # requires typing YES
-ls /var/backups/<app>/              # safety backup always created first
-```
-
----
 
 Some apps ship a git-tracked SQL dump as the demo DB source of truth.
 A reset script drops and recreates from that dump:

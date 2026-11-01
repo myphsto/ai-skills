@@ -71,7 +71,7 @@ domain of production. It's a *fast restore cache*.
 
 | Asset | Why | How |
 |---|---|---|
-| **`/home/administrator/`** | Bash history, ssh keys, personal scripts | user decision |
+| **`/home/<user>/`** (admin home) | Bash history, ssh keys, personal scripts | user decision |
 | **Docker volumes** | App state in containers | `docker run --rm -v <vol>:/src -v /backup:/dst alpine tar czf /dst/vol.tar.gz -C /src .` |
 | **LXD container exports** | Full container restore | `lxc export <name> <file>` |
 
@@ -446,14 +446,14 @@ stat -c '%a %n' ~/.backup-encryption-key ~/.mysql-backup.cnf \
     ~/.config/rclone/rclone.conf
 ```
 
-Anything other than `600` is a finding for `sk-audit`.
+Anything other than `600` on these files is an audit finding — fix the
+permissions before relying on this backup chain.
 
 ---
 
 ## Complete example: mysql-backup.sh
 
-A production-ready backup script. Works today, and will be the basis for
-the future `sk-mysql-backup` rewrite.
+A production-ready backup script you can adopt as-is:
 
 ```bash
 #!/usr/bin/env bash

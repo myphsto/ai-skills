@@ -19,7 +19,7 @@ step differ. Body uses Debian/Ubuntu; substitute per this matrix.
 | Provisioning step | Debian/Ubuntu | RHEL family |
 |---|---|---|
 | Package manager | `apt` | `dnf` |
-| Update + base packages | `apt update && apt install …` | `dnf install …` (`ensure_epel` for extras on RHEL/Rocky/Alma) |
+| Update + base packages | `apt update && apt install …` | `dnf install …` (enable EPEL first for extras on RHEL/Rocky/Alma) |
 | Admin user group | `usermod -aG sudo <u>` | `usermod -aG wheel <u>` |
 | Firewall | `ufw` | `firewalld` |
 | Auto security updates | `unattended-upgrades` | `dnf-automatic` |
@@ -37,8 +37,8 @@ for automated installs and
 for SELinux. Workstation-only AppImage package baselines are owned by
 [`linux-package-management`](../linux-package-management/SKILL.md); add them
 only when the target host is a desktop/workstation, not a headless production
-server. In `sk-*` scripts use the `common.sh` primitives (`pkg_install`,
-`ensure_epel`, `firewall_allow`, `svc_name`) instead of hardcoding.
+server. When scripting this sequence, prefer small helper abstractions over
+hardcoded per-distro commands so one flow works on both families.
 
 ## Use when
 
@@ -105,7 +105,7 @@ server. In `sk-*` scripts use the `common.sh` primitives (`pkg_install`,
 | 7 | Databases (MySQL, PostgreSQL, Redis) | 10 min |
 | 8 | Supporting tools (fail2ban, certbot, rclone, msmtp, Node.js) | 10 min |
 | 9 | Nginx snippets + catch-all config | 10 min |
-| 10 | Clone linux-skills + install sk-* scripts | 5 min |
+| 10 | Install the skill catalog for your agent CLI (optional) | 5 min |
 | 11 | Post-install security check | 5 min |
 
 ---
@@ -122,8 +122,8 @@ ss -tlnp | grep apache
 # After MySQL install — bind to localhost:
 grep bind-address /etc/mysql/mysql.conf.d/mysqld.cnf
 
-# Final check:
-sudo bash ~/.claude/skills/scripts/server-audit.sh
+# Final checks: service state + firewall (below), then the hardening skills' sweeps
+# (linux-firewall-ssl, linux-access-control) before putting the box into production.
 ```
 
 ---
@@ -158,12 +158,13 @@ ownership of the boot path; *recovery* of a broken/unbootable GRUB from rescue
 media belongs to `linux-disaster-recovery`.
 
 ```bash
-# List installed kernels; mark the running one and the GRUB default
-sudo sk-kernel-rollback --list
+# List installed kernels; cross-check against `uname -r` (the running one)
+dpkg --list 'linux-image-[0-9]*' | awk '/^ii/{print $2}'     # Debian/Ubuntu
+rpm -q 'kernel-[0-9]*'                                        # RHEL family
 
-# After booting a prior kernel from the GRUB menu post-panic, make it the default
-sudo sk-kernel-rollback                 # interactive pick + confirm
-sudo sk-kernel-rollback --to 5.15.0-91-generic
+# After booting a prior kernel from the GRUB menu post-panic, make it the default:
+sudo grub-set-default <menu-index> && sudo update-grub        # Debian/Ubuntu (index via `grep -n . /boot/grub/grub.cfg`)
+sudo grubby --set-default /boot/vmlinuz-5.15.0-91-generic     # RHEL family
 
 # Regenerate GRUB after editing /etc/default/grub
 sudo update-grub                         # Debian/Ubuntu

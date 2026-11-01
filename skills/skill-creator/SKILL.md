@@ -1,11 +1,12 @@
 ---
 name: skill-creator
-description: "Guide for creating, updating, evaluating, and scoring effective skills. Use when you want to create a new skill, update an existing skill, or fully evaluate and score a skill. Extends your agent's capabilities with specialized knowledge, workflows, or tool integrations."
+description: "Guide for creating, updating, evaluating, and scoring effective skills. Use when you want to create a new skill, update an existing skill, or fully evaluate and score a skill against the house rubric."
 license: MIT
 compatibility: "Python 3 + pyyaml for helper scripts (via uv or a local venv); manual workflow fallback if unavailable"
 metadata:
   author: myphsto
   version: "1.0"
+  vendor-path-check: exempt # Install Locations table documents per-agent paths by design
 ---
 
 # Skill Creator
@@ -114,7 +115,7 @@ Test cases are written during the eval phase and used to verify the skill works 
 Executable code (Python/Bash/etc.) for tasks that require deterministic reliability or are repeatedly rewritten.
 
 - **When to include**: When the same code is being rewritten repeatedly or deterministic reliability is needed
-- **Example**: `scripts/rotate_pdf.py` for PDF rotation tasks
+- **Example**: a helper like `scripts/<task>.py`, e.g. for repeated document-rotation work
 - **Benefits**: Token efficient, deterministic, may be executed without loading into context
 - **Note**: Scripts may still need to be read by the agent for patching or environment-specific adjustments
 
@@ -123,7 +124,7 @@ Executable code (Python/Bash/etc.) for tasks that require deterministic reliabil
 Documentation and reference material intended to be loaded as needed into context to inform the agent's process and thinking.
 
 - **When to include**: For documentation that the agent should reference while working
-- **Examples**: `references/finance.md` for financial schemas, `references/api_docs.md` for API specifications
+- **Examples**: `references/<domain>.md` (e.g. finance schemas), `references/<service>-api.md` (API specs)
 - **Use cases**: Database schemas, API documentation, domain knowledge, company policies, detailed workflow guides
 - **Benefits**: Keeps SKILL.md lean, loaded only when the agent determines it's needed
 - **Best practice**: If files are large (>10k words), include grep search patterns in SKILL.md
@@ -134,21 +135,13 @@ Documentation and reference material intended to be loaded as needed into contex
 Files not intended to be loaded into context, but rather used within the output the agent produces.
 
 - **When to include**: When the skill needs files that will be used in the final output
-- **Examples**: `assets/logo.png` for brand assets, `assets/slides.pptx` for PowerPoint templates, `assets/frontend-template/` for HTML/React boilerplate
+- **Examples**: `assets/<brand>.png` (brand assets), `assets/<deck>.pptx` (slides), `assets/templates/` (boilerplate)
 - **Use cases**: Templates, images, icons, boilerplate code, fonts, sample documents that get copied or modified
 - **Benefits**: Separates output resources from documentation, enables OpenCode to use files without loading them into context
 
 #### What to Not Include in a Skill
 
-A skill should only contain essential files that directly support its functionality. Do NOT create extraneous documentation or auxiliary files, including:
-
-- README.md
-- INSTALLATION_GUIDE.md
-- QUICK_REFERENCE.md
-- CHANGELOG.md
-- etc.
-
-The skill should only contain the information needed for an AI agent to do the job at hand. It should not contain auxiliary context about the process that went into creating it, setup and testing procedures, user-facing documentation, etc. Creating additional documentation files just adds clutter and confusion.
+A skill contains only files that directly support its functionality — no README.md, INSTALLATION_GUIDE.md, QUICK_REFERENCE.md, CHANGELOG.md, or other auxiliary docs about the creation process, setup/testing procedures, or user-facing usage. Extra documentation files add clutter and confusion; keep only what an agent needs to do the job at hand.
 
 ### Progressive Disclosure Design Principle
 
@@ -199,18 +192,7 @@ bigquery-skill/
 
 When the user asks about sales metrics, the agent only reads sales.md.
 
-Similarly, for skills supporting multiple frameworks or variants, organize by variant:
-
-```
-cloud-deploy/
-├── SKILL.md (workflow + provider selection)
-└── references/
-    ├── aws.md (AWS deployment patterns)
-    ├── gcp.md (GCP deployment patterns)
-    └── azure.md (Azure deployment patterns)
-```
-
-When the user chooses AWS, the agent only reads aws.md.
+The same works for multi-framework or multi-provider skills — one reference file per variant (`aws.md`, `gcp.md`, `azure.md`), read only when that variant is chosen.
 
 **Pattern 3: Conditional details**
 
@@ -298,7 +280,7 @@ To turn concrete examples into a skill plan, analyze each example by:
 Example: When building a `pdf-editor` skill to handle queries like "Help me rotate this PDF," the analysis shows:
 
 1. Rotating a PDF requires re-writing the same code each time
-2. A `scripts/rotate_pdf.py` script would be helpful to store in the skill
+2. A helper like `scripts/<task>.py` is worth storing in the skill for repeated use
 
 ---
 
@@ -364,7 +346,7 @@ description: "Use when tests have race conditions, timing dependencies, or pass/
 - Be slightly "pushy" — agents tend to undertrigger skills, so cast a wider net
 - Never summarize the skill's internal workflow in the description
 
-**Body:** Write instructions for using the skill and its bundled resources. Always use imperative/infinitive form.
+**Body:** Write instructions for using the skill and its bundled resources, in imperative/infinitive form. Keep every file portable — agent-agnostic, host-neutral, no assumed usernames or stacks. `quick_validate.py` hard-fails vendor-specific install paths (opt-out via frontmatter metadata) and warns on dangling local refs and host-identity tokens; `--strict` promotes warnings to failures (details in Phase 3).
 
 **Script design guidelines** (if the skill includes `scripts/`):
 - Non-interactive — no TTY prompts, agents run in non-interactive shells
@@ -381,15 +363,15 @@ After drafting, run structural validation immediately:
 scripts/quick_validate.py <path/to/skill-folder>
 ```
 
-**Dependencies:** Same as Phase 2 (`pyyaml` via `uv` or a local venv) — see above.
-
-Do not proceed to eval until validation passes. Re-run after every frontmatter edit.
+Do not proceed to eval until validation passes. Re-run after every frontmatter edit (dependencies as in Phase 2).
 
 ---
 
 ### Phase 3: Validate
 
 Run `quick_validate.py` to check YAML frontmatter format, required fields, naming rules, line count, name-to-directory match, plus advisory best-practice warnings (non-fatal; `--strict` fails on them). Fix hard errors before proceeding; address warnings as part of Phase 4/5.
+
+**Portability:** agent-vendor install paths (`~/.claude/skills`, `.windsurf/`) fail validation — skills are portable folders, so write against the skill root with relative paths only; per-agent locations belong solely in an exempted compatibility table (`metadata: vendor-path-check: exempt`). Dangling local references (`references/<file>`, `assets/<ext>`, `scripts/<file>` must resolve inside the skill) and literal `/home/<user>/` / `C:\Users\<name>` paths are advisory; use placeholders for generic examples (the validator skips placeholder-bearing paths).
 
 ---
 
@@ -495,11 +477,11 @@ When the eval scorecard passes, the skill is ready. Copy it to the target instal
 - [ ] `quick_validate.py` exits 0
 - [ ] Eval scorecard all dimensions pass
 - [ ] SKILL.md body under 500 lines
-- [ ] File references one level deep
+- [ ] File references one level deep and resolve inside the skill directory (validator flags dangling refs)
 - [ ] Scripts are non-interactive with good `--help`
 - [ ] `evals/evals.json` exists with at least 2 test cases
 - [ ] No time-sensitive information
-- [ ] Instructions are agent-agnostic (no platform-specific tool names)
+- [ ] Instructions are agent-agnostic (no platform-specific tool names), no vendor install paths outside an exempted compatibility table, no host-specific home dirs or usernames
 
 ## Reference Files
 

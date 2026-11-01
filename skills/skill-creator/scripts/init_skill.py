@@ -74,7 +74,7 @@ Delete this entire "Structuring This Skill" section when done - it's just guidan
 - Code samples for technical skills
 - Decision trees for complex workflows
 - Concrete examples with realistic user requests
-- References to scripts/templates/references as needed]
+- Pointers to bundled scripts or reference docs as needed]
 
 ## Resources (optional)
 

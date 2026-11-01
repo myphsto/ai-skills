@@ -106,7 +106,12 @@ function Get-Something {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory=$true)]
+        [ValidateNotNullOrEmpty()]
         [string]$Name,
+
+        [Parameter()]
+        [ValidatePattern('^[a-z0-9][a-z0-9.-]*$')]
+        [string]$Slug = "default",
 
         [Parameter()]
         [int]$Count = 1,

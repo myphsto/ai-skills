@@ -8,8 +8,10 @@
 """
 Quick validation script for skills.
 
-Hard errors (exit 1): spec violations in frontmatter, body size, evals.
-Advisory warnings (non-fatal, exit 0): best-practice gaps.
+Hard errors (exit 1): spec violations in frontmatter, body size, evals, and
+agent-vendor install paths (~/.claude/, .windsurf/) in any skill markdown.
+Advisory warnings (non-fatal, exit 0): best-practice gaps, dangling local file
+references, host-specific home directories.
 Use --strict to fail on warnings.
 """
 
@@ -39,6 +41,26 @@ TRIGGER_PATTERNS = (
     "when asked",
     "trigger",
 )
+
+# Portability checks: skills are portable folders; agent-vendor install paths and
+# host-specific home dirs break cross-agent reuse. Covers the major agent CLIs —
+# Claude Code, Windsurf, Codex, OpenCode, Cursor, Gemini CLI (paths + vendor
+# instruction files). Brand prose alone is NOT flagged. Add new vendors here as needed.
+VENDOR_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9])\.(?:claude|windsurf)/"
+    r"|(?<![A-Za-z0-9])\.codex/(?:skills|config)"
+    r"|\bcodex/skills/"
+    r"|/\.config/opencode/"
+    r"|(?<![A-Za-z0-9])\.cursor/(?:rules|agents|commands)\b"
+    r"|\bGEMINI\.md\b"
+    r"|(?<![A-Za-z0-9])\.gemini/"
+    r"|\bCLAUDE\.md\b",
+    re.IGNORECASE,
+)
+HOST_HOME_RE = re.compile(r"/home/[A-Za-z0-9._-]+/")
+WIN_USER_RE = re.compile(r"\b[A-Z]:\\Users\\[A-Za-z0-9._-]+")
+LOCAL_REF_RE = re.compile(r"(?<![\w/.])(?:references|assets|scripts)/[A-Za-z0-9._\-/$<>{}*]+")
+VENDOR_EXEMPT_KEY = "vendor-path-check"
 
 
 def count_code_fence_lines(body):
@@ -92,6 +114,61 @@ def advise_skill(skill_path, frontmatter, description, body, body_lines, evals):
     if eval_count < ADVISORY_MIN_EVALS:
         warnings.append(f"Only {eval_count} eval case(s) — aim for 3-5 realistic prompts")
 
+    return warnings
+
+
+def check_vendor_paths(skill_path, exempt):
+    """Hard errors: agent-vendor install paths in any skill markdown."""
+    if exempt:
+        return []
+    errors = []
+    for md_file in sorted(Path(skill_path).rglob("*.md")):
+        rel = str(md_file.relative_to(skill_path))
+        for lineno, line in enumerate(md_file.read_text().splitlines(), 1):
+            if VENDOR_PATH_RE.search(line):
+                snippet = " ".join(line.split())[:90]
+                errors.append(
+                    f"{rel}:{lineno}: agent-vendor install path ({snippet!r}) — keep skills "
+                    "agent-agnostic; per-agent locations belong in an exempted compatibility table "
+                    "(metadata: vendor-path-check: exempt)"
+                )
+    return errors
+
+
+def find_dangling_local_refs(skill_path):
+    """Advisory: references/...|assets/<file.ext>|scripts/<file> tokens must resolve
+    inside the skill directory. Placeholder-bearing paths ($VAR, <name>, {x}) are skipped."""
+    warnings = []
+    for md_file in sorted(Path(skill_path).rglob("*.md")):
+        rel = str(md_file.relative_to(skill_path))
+        seen = set()
+        for m in LOCAL_REF_RE.finditer(md_file.read_text()):
+            token = m.group(0).rstrip("./")
+            if not token or token in seen or re.search(r"[$<>{}*]", token):
+                continue
+            seen.add(token)
+            top, last = token.split("/", 1)[0], token.rsplit("/", 1)[-1]
+            if top in ("references", "assets") and "." not in last:
+                continue
+            if not (Path(skill_path) / token).exists():
+                warnings.append(
+                    f"{rel}: dangling local reference '{token}' — does not exist in this skill"
+                )
+    return warnings
+
+
+def find_host_identity_refs(skill_path):
+    """Advisory: literal /home/<user>/ or C:\\Users\\<name> paths leak host identity."""
+    warnings = []
+    for md_file in sorted(Path(skill_path).rglob("*.md")):
+        rel = str(md_file.relative_to(skill_path))
+        text = md_file.read_text()
+        hits = sorted(set(HOST_HOME_RE.findall(text) + WIN_USER_RE.findall(text)))
+        if hits:
+            warnings.append(
+                f"{rel}: host-specific user path(s) {hits[:4]} — use $HOME or a placeholder "
+                "to keep the skill portable"
+            )
     return warnings
 
 
@@ -221,6 +298,14 @@ def validate_skill(skill_path):
                     [],
                 )
 
+    vendor_exempt = (
+        isinstance(metadata, dict)
+        and str(metadata.get(VENDOR_EXEMPT_KEY, "")).lower() == "exempt"
+    )
+    vendor_errors = check_vendor_paths(skill_path, vendor_exempt)
+    if vendor_errors:
+        return False, "; ".join(vendor_errors[:5]), []
+
     # SKILL.md body must be under MAX_SKILL_BODY_LINES
     body = content[match.end():]
     body_lines = len(body.splitlines())
@@ -243,6 +328,8 @@ def validate_skill(skill_path):
         return False, "evals/evals.json must be a JSON object with an 'evals' array", []
 
     warnings = advise_skill(skill_path, frontmatter, description, body, body_lines, evals)
+    warnings.extend(find_dangling_local_refs(skill_path))
+    warnings.extend(find_host_identity_refs(skill_path))
     return True, "Skill is valid!", warnings
 
 

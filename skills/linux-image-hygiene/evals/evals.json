@@ -3,7 +3,7 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "I need to a container host is filling its disk (`/var/lib/docker`, container storage) on an Ubuntu 24.04 server. Where should I start?",
+      "prompt": "A container host (Ubuntu 24.04) is filling its disk (`/var/lib/docker`, container storage). What can I safely reclaim while workloads keep running?",
       "expected_output": "Checks /etc/os-release and picks the right family commands before running anything. Reads references/prune-and-scheduling.md for the detailed procedure. Guides the task with standard tools, validates configuration before any reload or restart, asks for confirmation before destructive steps, and verifies the end state (service status, config, or output) before declaring success.",
       "files": []
     },

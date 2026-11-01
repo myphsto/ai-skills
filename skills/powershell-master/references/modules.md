@@ -1,5 +1,7 @@
 # Popular PowerShell Modules
 
+> PSResourceGet version specifics and PowerShell 7.5/7.6 behavior: see the `powershell-75-features` skill. Commands below work on PowerShell 7+.
+
 ## Azure (Az module)
 
 **Latest:** check with `Find-PSResource -Name Az` — Az moves fast; never hardcode a version as "current".

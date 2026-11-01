@@ -17,7 +17,7 @@ $path = "$PSScriptRoot/subfolder/file.txt"
 **DON'T:**
 ```powershell
 # Hardcoded backslashes (Windows-only)
-$path = "C:\Users\Name\file.txt"
+$path = "C:\Users\<user>\file.txt"
 
 # Assume case-insensitive file systems
 Get-ChildItem "MyFile.txt"  # Works on Windows, fails on Linux/macOS if casing is wrong
@@ -90,42 +90,15 @@ $env:Path    # May not work on Linux/macOS
 
 ## 6. Shell Detection (Windows: PowerShell vs Git Bash)
 
-**CRITICAL:** On Windows, distinguish between PowerShell and Git Bash/MSYS2 environments:
-
-```powershell
-# PowerShell detection (most reliable)
-if ($env:PSModulePath -and ($env:PSModulePath -split ';').Count -ge 3) {
-    Write-Host "Running in PowerShell"
-}
-
-# Platform-specific automatic variables (PowerShell 7+)
-if ($IsWindows) {
-    # Windows-specific code
-}
-elseif ($IsLinux) {
-    # Linux-specific code
-}
-elseif ($IsMacOS) {
-    # macOS-specific code
-}
-```
-
-**Git Bash/MSYS2 Detection:**
-```bash
-# Bash detection - check MSYSTEM environment variable
-if [ -n "$MSYSTEM" ]; then
-    echo "Running in Git Bash/MSYS2: $MSYSTEM"
-    # MSYSTEM values: MINGW64, MINGW32, MSYS
-fi
-```
+**CRITICAL:** On Windows, distinguish between PowerShell and Git Bash/MSYS2 before choosing path handling. Full detection one-liners, MSYS_NO_PATHCONV rules, cygpath helpers, and cross-shell invocation recipes live in the `powershell-shell-detection` skill — quick signals here: `$env:PSModulePath` / `$IsWindows` inside PowerShell; `$MSYSTEM` (MINGW64/MSYS) or `OSTYPE=msys*` inside bash.
 
 **When to Use Each Shell:**
 - **PowerShell:** Windows automation, Azure/M365, PSGallery modules, object pipelines
 - **Git Bash:** Git operations, Unix tools (sed/awk/grep), POSIX scripts, text processing
 
 **Path Handling Differences:**
-- **PowerShell:** `C:\Users\John` or `C:/Users/John` (both work in PS 7+)
-- **Git Bash:** `/c/Users/John` (Unix-style, auto-converts to Windows when calling Windows tools)
+- **PowerShell:** `C:\Users\<user>` or `C:/Users/<user>` (both work in PS 7+)
+- **Git Bash:** `/c/Users/<user>` (Unix-style, auto-converts to Windows when calling Windows tools)
 
 See `powershell-shell-detection` skill for comprehensive cross-shell guidance.
 

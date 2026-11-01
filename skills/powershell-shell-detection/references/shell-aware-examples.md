@@ -161,7 +161,7 @@ pwsh -Command "Get-Process"
 
 **Solution:** Use cygpath for conversion or normalize paths:
 ```bash
-win_path=$(cygpath -w "/c/Users/John/file.txt")
+win_path=$(cygpath -w "/c/Users/<user>/file.txt")
 pwsh -Command "Test-Path '$win_path'"
 ```
 
