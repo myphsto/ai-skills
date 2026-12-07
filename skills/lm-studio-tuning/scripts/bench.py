@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Stream a chat completion and report prefill/decode throughput honestly.
+
+Measures TTFT from the first *content* token, decode tok/s over the remainder,
+and whether a needle survived. Works against any OpenAI-compatible server.
+
+The decode figure is only trustworthy when the model is NOT thinking. Reasoning
+tokens are generated before any content token appears, so for an always-thinking
+model this script's `decode_tps` measures the answer, not the model — it will
+report something absurdly high. Prefer the server's own timing log (LM Studio
+writes `print_timing` lines to its server log) for those models. This script
+prints a warning when it detects that case.
+
+Examples:
+  bench.py --model qwen/qwen4-35b-a3b --prompt-file prompt-131k.txt
+  bench.py --base http://host:1234 --model foo --prompt-file p.txt --max-tokens 512
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+
+NEEDLE = "MAGENTA-ORCHID-4417"
+
+
+def stream(base: str, payload: dict, timeout: int) -> dict:
+    req = urllib.request.Request(
+        base.rstrip("/") + "/v1/chat/completions",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+    )
+    t0 = time.perf_counter()
+    ttft = None
+    chunks = 0
+    text, reasoning = [], []
+    usage = {}
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        for raw in r:
+            line = raw.decode("utf-8", "replace").strip()
+            if not line.startswith("data:"):
+                continue
+            data = line[5:].strip()
+            if data == "[DONE]":
+                break
+            try:
+                obj = json.loads(data)
+            except json.JSONDecodeError:
+                continue
+            if obj.get("usage"):
+                usage = obj["usage"]
+            for ch in obj.get("choices") or []:
+                delta = ch.get("delta") or {}
+                if delta.get("reasoning_content"):
+                    reasoning.append(delta["reasoning_content"])
+                piece = delta.get("content")
+                if piece:
+                    if ttft is None:
+                        ttft = time.perf_counter() - t0
+                    chunks += 1
+                    text.append(piece)
+    total = time.perf_counter() - t0
+    return {"total": total, "ttft": ttft, "chunks": chunks,
+            "text": "".join(text), "reasoning_chars": len("".join(reasoning)),
+            "usage": usage}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument("--base", default="http://127.0.0.1:1234")
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--prompt-file", required=True)
+    ap.add_argument("--max-tokens", type=int, default=256)
+    ap.add_argument("--timeout", type=int, default=3600)
+    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--label", default="")
+    ap.add_argument("--json", action="store_true", help="emit JSON only")
+    a = ap.parse_args()
+
+    prompt = open(a.prompt_file).read()
+    base = {"model": a.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": a.temperature,
+            "max_tokens": a.max_tokens,
+            "stream": True,
+            "stream_options": {"include_usage": True}}
+
+    # Thinking suppression is spelled differently across servers; try the common
+    # forms and keep whichever the endpoint accepts.
+    variants = [dict(base, reasoning_effort="none"),
+                dict(base, chat_template_kwargs={"enable_thinking": False}),
+                dict(base)]
+
+    res = None
+    for i, payload in enumerate(variants):
+        try:
+            res = stream(a.base, payload, a.timeout)
+            break
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", "replace")[:200]
+            print(f"[warn] thinking-suppression variant {i} rejected "
+                  f"({e.code}): {body}", file=sys.stderr)
+            if i == len(variants) - 1:
+                raise
+        except urllib.error.URLError as e:
+            print(f"error: cannot reach {a.base}: {e}", file=sys.stderr)
+            return 2
+
+    total, ttft = res["total"], res["ttft"]
+    usage, answer, chunks = res["usage"], res["text"], res["chunks"]
+    gen = usage.get("completion_tokens", chunks)
+    prefill = usage.get("prompt_tokens", 0)
+    decode_tps = ((gen - 1) / (total - ttft)
+                  if ttft and total > ttft and gen > 1 else 0.0)
+
+    out = {"label": a.label, "model": a.model,
+           "prompt_tokens": prefill, "gen_tokens": gen,
+           "ttft_s": round(ttft or 0, 3), "total_s": round(total, 3),
+           "prefill_tps": round(prefill / ttft, 1) if ttft else 0.0,
+           "decode_tps": round(decode_tps, 1),
+           "reasoning_chars": res["reasoning_chars"],
+           "needle_ok": NEEDLE in (answer + " "),
+           "answer": answer.strip()[:200]}
+
+    if a.json:
+        print(json.dumps(out, indent=2))
+        return 0
+
+    print(json.dumps(out, indent=2))
+    if out["reasoning_chars"] > 500:
+        print(f"\nWARNING: {out['reasoning_chars']} reasoning chars were generated "
+              f"before the first content token.\nd         decode_tps above measures "
+              f"the answer, not the model. Use the server's own timing log.",
+              file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

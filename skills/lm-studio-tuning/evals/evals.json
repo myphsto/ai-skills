@@ -1,0 +1,35 @@
+{
+  "skill_name": "lm-studio-tuning",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I just bumped LM Studio and now qwen/qwen4-35b-a3b seems to forget things in long sessions. Can you figure out what context it's actually running at and whether that's right for my 32GB card?",
+      "expected_output": "Agent runs lms-config-report.py to see the effective config, notes whether contextLength is set or inherited, then uses sweep-context.py to find the largest context that loads with adequate free VRAM rather than guessing. Reports the ceiling with measured VRAM headroom and stops before the floor, leaving headroom for the desktop.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "my opencode config says 262144 context for gemma-4-31b but lms only gave it 45000. is that a problem?",
+      "expected_output": "Agent recognizes the client/server disagreement causes silent truncation that presents as the model forgetting context. Runs sync-limits.py --check to enumerate mismatches across all models, explains that LM Studio is the source of truth, and offers --apply with a backup rather than hand-editing the JSON.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "gemma-4-31b takes forever to answer anything. It's generating thousands of tokens before it says anything. is there a reasoning budget setting?",
+      "expected_output": "Agent does not assume a budget knob exists. Checks the chat template / model card and finds the reasoning control is a binary template variable (enableThinking) with no budget, explains that graded effort values may collapse to identical output on this model, and warns that reasoning_effort:none can disable tool calling on some models before recommending it for agent use.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "i set --parallel 4 expecting 4x32k slots of context. why is the context still 262144 in the logs?",
+      "expected_output": "Agent corrects the misconception: parallel slots share one unified KV buffer so context is per-request, not per-slot. Points at the n_slots/n_ctx_slot/kv_unified log line as ground truth, and notes parallelism can still cost throughput so benchmarking should pin --parallel 1 for comparable numbers.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "prompt": "bench.py reports 1137 tok/s decode for a model that felt slow. what's wrong with my measurement?",
+      "expected_output": "Agent identifies that for an always-thinking model, TTFT-based decode measurement only counts post-reasoning content tokens and therefore overstates throughput. Redirects to the server's own print_timing log lines for trustworthy numbers, and flags that reasoning tokens are generated before the first content token.",
+      "files": []
+    }
+  ]
+}

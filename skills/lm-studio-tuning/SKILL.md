@@ -1,0 +1,109 @@
+---
+name: lm-studio-tuning
+description: "Use when tuning local inference on a single-GPU box: picking a context window that fits in VRAM, keeping LM Studio's per-model defaults and a client config (OpenCode, etc.) from disagreeing, or diagnosing a model that is slow, verbose, forgetting context, or not calling tools. Use after a model or LM Studio version bump, when a model that used to work now truncates, or when a config edit appears to do nothing."
+license: MIT
+compatibility: "Linux or WSL2 with LM Studio installed; Python 3.11+ stdlib only; nvidia-smi for VRAM reads"
+metadata:
+  author: jcaven
+  version: "1.0"
+---
+
+# LM Studio
+
+Use when tuning local inference on a single-GPU box: picking a context window
+that fits in VRAM, keeping LM Studio's per-model defaults and a client config
+(OpenCode, etc.) from disagreeing, or diagnosing a model that is slow, verbose,
+forgetting context, or not calling tools. Use after a model or LM Studio version
+bump, when a model that used to work now truncates, or when a config edit appears
+to do nothing.
+
+## Before touching anything
+
+Run the audit and read it:
+
+```bash
+scripts/lms-config-report.py --notes
+```
+
+It reports which models inherit an implicit context, which are pinned below their
+own native max, and which KV-quant entries are present but **unchecked** (present
+but off — the most common false positive when auditing these files).
+
+Never assume a field is active because it exists in the JSON. Confirm with a load.
+
+## The workflow
+
+### 1. Find the context ceiling
+
+```bash
+scripts/sweep-context.py --model qwen/qwen4-35b-a3b --from 131072 --to 393216
+```
+
+Ascending order, one context at a time, aborting when free VRAM drops below
+`--floor-mib` (default 1536). Stop at the largest value with comfortable headroom
+— a config that loads with 300 MiB free will fail on the first long request, not
+at load time.
+
+Marginal KV cost per token is roughly linear once weights are resident, so the
+last successful step is usually within one step of the ceiling. If a step fails,
+the config is left at that value; fix it before walking away.
+
+### 2. Pin what was implicit
+
+A model with no `llm.load.contextLength` inherits LM Studio's internal default,
+which is exactly the value that changes after an update. Write the number
+explicitly even when it equals the default:
+
+```bash
+scripts/sweep-context.py --model meta/muse-glimmer --steps 131072
+```
+
+### 3. Sync the client config
+
+```bash
+scripts/sync-limits.py --check     # report
+scripts/sync-limits.py --apply     # write, with a .pre-sync backup
+```
+
+LM Studio is the source of truth. A client that believes it has more context than
+the server serves truncates silently, and the failure looks like the model
+forgetting things rather than like a config error.
+
+### 4. Verify with a real prompt, not a toy one
+
+```bash
+scripts/make-prompt.py --tokens 131072 --depth 0.55 --out /tmp/prompt-131k.txt
+scripts/bench.py --model qwen/qwen4-35b-a3b --prompt-file /tmp/prompt-131k.txt
+```
+
+Test needle recall at more than one depth — recall failure is depth-dependent, so
+"found it at 50%" is a weaker claim than "found it at 2%, 50%, and 90%."
+
+## Traps that cost time
+
+**`--parallel N` does not divide the context.** Slots share one KV buffer; a
+parallel-4 load still reports `n_ctx_slot = 262144`. See
+[references/lms-internals.md](references/lms-internals.md#context-what-the-number-really-controls).
+
+**Client-side decode timing is wrong for always-thinking models.** Reasoning
+tokens are generated before the first content token, so a TTFT-based decoderate
+measures the answer, not the model. Use the server's own `print_timing` lines.
+
+**Thinking-off can disable tool calling.** On some models `reasoning_effort:
+none` returns `finish=stop` with no `tool_calls` and an apology, while any graded
+effort calls tools correctly. Test tool calls before using a "fast" variant in an
+agent.
+
+**Unknown config keys are dropped, not rejected.** If a setting does nothing,
+diff your edited file against one you did not edit and copy the exact key name.
+
+**JIT loads use different settings than preloaded ones.** An API request that
+triggers a load may apply defaults you did not intend. Preload with
+`lms load <model> --gpu max --parallel 1` before benchmarking.
+
+## Reference
+
+[references/lms-internals.md](references/lms-internals.md) — config file shape,
+the real key namespace, silently-ignored keys, KV quantization arithmetic,
+offload/mmap, MTP/speculative decoding, why reasoning control differs per model,
+and how to read the server log.
