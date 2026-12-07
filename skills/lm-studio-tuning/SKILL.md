@@ -95,6 +95,11 @@ scripts/bench.py --model qwen/qwen4-35b-a3b --prompt-file /tmp/prompt-131k.txt
 Test needle recall at more than one depth — recall failure is depth-dependent, so
 "found it at 50%" is a weaker claim than "found it at 2%, 50%, and 90%."
 
+`bench.py` defaults to `http://127.0.0.1:1234`, which is correct when the agent
+runs on the same machine as LM Studio. From WSL2 or another host, confirm the
+server address with the user rather than assuming — set `LM_STUDIO_BASE` or pass
+`--base`.
+
 ## Traps that cost time
 
 **`--parallel N` does not divide the context.** Slots share one KV buffer; a

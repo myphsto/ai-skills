@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -72,11 +73,16 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--base", default="http://127.0.0.1:1234")
+    ap.add_argument("--base", default=(os.environ.get("LM_STUDIO_BASE")
+                    or "http://127.0.0.1:1234"),
+                    help="server base URL (default $LM_STUDIO_BASE or "
+                         "http://127.0.0.1:1234)")
     ap.add_argument("--model", required=True)
     ap.add_argument("--prompt-file", required=True)
     ap.add_argument("--max-tokens", type=int, default=256)
-    ap.add_argument("--timeout", type=int, default=3600)
+    ap.add_argument("--timeout", type=int, default=300,
+                    help="per-request timeout in seconds (default 300; raise "
+                         "for very long prompts)")
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--label", default="")
     ap.add_argument("--json", action="store_true", help="emit JSON only")
