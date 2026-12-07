@@ -62,4 +62,8 @@ original.
 
 ## Installation
 
-TBD
+```sh
+scripts/link-skills.sh
+```
+
+Links each skill as an individual entry in `~/.agents/skills`, leaving room for other tools' skills alongside. Safe to re-run: existing entries are never rewritten or removed, only missing links are created. Works on Linux and Windows Git Bash.
