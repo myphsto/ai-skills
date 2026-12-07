@@ -24,15 +24,8 @@ import shutil
 import sys
 from pathlib import Path
 
-
-def default_config_root() -> Path:
-    home = Path.home()
-    for c in [home / ".lmstudio" / ".internal" / "user-concrete-model-default-config",
-              Path("/mnt/c/Users") / home.name / ".lmstudio"
-              / ".internal" / "user-concrete-model-default-config"]:
-        if c.is_dir():
-            return c
-    return home / ".lmstudio" / ".internal" / "user-concrete-model-default-config"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lmspaths  # noqa: E402
 
 
 def lms_contexts(root: Path) -> dict[str, int | None]:
@@ -115,6 +108,8 @@ def main() -> int:
     ap.add_argument("--provider", default="localllm",
                     help="provider block holding the local models (default localllm)")
     ap.add_argument("--config-root", type=Path, default=None)
+    ap.add_argument("--lm-home", default=None,
+                    help="LM Studio home dir (or set $LM_STUDIO_HOME)")
     ap.add_argument("--apply", action="store_true",
                     help="write matching limits back to the client config")
     ap.add_argument("--check", action="store_true", help="report only (default)")
@@ -126,11 +121,13 @@ def main() -> int:
     a = ap.parse_args()
 
     client = a.client_config or Path.home() / ".config" / "opencode" / "opencode.jsonc"
-    root = a.config_root or default_config_root()
+    root = a.config_root or lmspaths.config_root(a.lm_home)
 
     lms = lms_contexts(root)
     if not lms:
-        print(f"error: no LM Studio configs under {root}", file=sys.stderr)
+        print(f"error: no LM Studio configs under {root}\n"
+              f"       run lms-doctor.py, or pass --config-root / --lm-home",
+              file=sys.stderr)
         return 2
     if not client.is_file():
         print(f"error: no client config at {client}", file=sys.stderr)

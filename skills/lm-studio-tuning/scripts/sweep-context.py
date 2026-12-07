@@ -19,11 +19,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lmspaths  # noqa: E402
 
 DEFAULT_FLOOR_MIB = 1536
 
@@ -45,16 +47,6 @@ def vram_mib() -> tuple[int, int]:
         return -1, -1
 
 
-def default_config_root() -> Path:
-    home = Path.home()
-    for c in [home / ".lmstudio" / ".internal" / "user-concrete-model-default-config",
-              Path("/mnt/c/Users") / Path.home().name / ".lmstudio"
-              / ".internal" / "user-concrete-model-default-config"]:
-        if c.is_dir():
-            return c
-    return home / ".lmstudio" / ".internal" / "user-concrete-model-default-config"
-
-
 def config_path(root: Path, model: str) -> Path:
     return root / f"{model}.json"
 
@@ -71,15 +63,13 @@ def set_context(path: Path, n: int) -> None:
     path.write_text(json.dumps(d, indent=2) + "\n")
 
 
-def server_log_path() -> Path | None:
+def server_log_path(lm_home: str | None = None) -> Path | None:
     """Newest LM Studio server log, for reading back n_ctx_slot."""
-    home = Path.home()
-    for base in [home / ".lmstudio" / "server-logs",
-                 Path("/mnt/c/Users") / home.name / ".lmstudio" / "server-logs"]:
-        if base.is_dir():
-            logs = sorted(base.rglob("*.log"), key=lambda p: p.stat().st_mtime)
-            if logs:
-                return logs[-1]
+    base = lmspaths.server_logs(lm_home)
+    if base and base.is_dir():
+        logs = sorted(base.rglob("*.log"), key=lambda p: p.stat().st_mtime)
+        if logs:
+            return logs[-1]
     return None
 
 
@@ -102,25 +92,14 @@ def tail_n_ctx(log: Path | None, before: int) -> int | None:
         return None
 
 
-def lms_binary() -> str | None:
-    for name in ("lms", "lms.exe"):
-        p = shutil.which(name)
-        if p:
-            return p
-    home = Path.home()
-    for c in [home / ".lmstudio" / "bin" / "lms",
-              Path("/mnt/c/Users") / home.name / ".lmstudio" / "bin" / "lms.exe"]:
-        if c.exists():
-            return str(c)
-    return None
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument("--model", required=True, help="model key, e.g. qwen/qwen4-35b-a3b")
     ap.add_argument("--config-root", type=Path, default=None)
+    ap.add_argument("--lm-home", default=None,
+                    help="LM Studio home dir (or set $LM_STUDIO_HOME)")
     ap.add_argument("--lms", default=None, help="path to lms CLI")
     ap.add_argument("--from", dest="lo", type=int, default=0,
                     help="first context to try (0 = use --steps)")
@@ -138,11 +117,11 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
-    root = a.config_root or default_config_root()
+    root = a.config_root or lmspaths.config_root(a.lm_home)
     path = config_path(root, a.model)
     if not path.is_file():
         print(f"error: no config at {path}\n"
-              f"       check `lms-config-report.py --list` for the real key",
+              f"       run lms-doctor.py, or pass --config-root / --lm-home",
               file=sys.stderr)
         return 2
 
@@ -155,7 +134,7 @@ def main() -> int:
         step = 32768
         ctxs = list(range(a.lo or step, a.hi + 1, step))
 
-    lms = a.lms or lms_binary()
+    lms = a.lms or lmspaths.lms_binary(a.lm_home)
     if not lms and not a.dry_run:
         print("warn: lms CLI not found; will edit config but cannot reload",
               file=sys.stderr)
@@ -166,8 +145,14 @@ def main() -> int:
         print(f"floor:     {a.floor_mib} MiB free")
         return 0
 
+    if not lms:
+        print("warn: no `lms` CLI for this home — VRAM readings below are from "
+              "whatever GPU tooling is on PATH and may describe a different "
+              "install; the context values are still written correctly",
+              file=sys.stderr)
+
     print(f"{'ctx':>9} {'loaded':>7} {'n_ctx':>9} {'used MiB':>9} {'free MiB':>9}")
-    log = server_log_path()
+    log = server_log_path(a.lm_home)
     best = None
     results = []
     for n in ctxs:
@@ -204,8 +189,11 @@ def main() -> int:
             break
 
     sys.stdout.flush()
-    if best:
+    if best and lms:
         print(f"\nlargest context that loaded with >= {a.floor_mib} MiB free: {best}")
+    elif best:
+        print(f"\nconfigs written up to {best}; reload LM Studio to apply. "
+              f"No CLI was available to verify a load.", file=sys.stderr)
     return 0
 
 

@@ -2,7 +2,7 @@
 name: lm-studio-tuning
 description: "Use when tuning local inference on a single-GPU box: picking a context window that fits in VRAM, keeping LM Studio's per-model defaults and a client config (OpenCode, etc.) from disagreeing, or diagnosing a model that is slow, verbose, forgetting context, or not calling tools. Use after a model or LM Studio version bump, when a model that used to work now truncates, or when a config edit appears to do nothing."
 license: MIT
-compatibility: "Linux or WSL2 with LM Studio installed; Python 3.11+ stdlib only; nvidia-smi for VRAM reads"
+compatibility: "Linux, macOS, or WSL2 with LM Studio installed; Python 3.11+ stdlib only; NVIDIA/AMD GPU tooling optional"
 metadata:
   author: jcaven
   version: "1.0"
@@ -19,7 +19,23 @@ to do nothing.
 
 ## Before touching anything
 
-Run the audit and read it:
+Confirm the tooling can see the install on *this* machine:
+
+```bash
+scripts/lms-doctor.py
+```
+
+It reports the LM Studio home it resolved, how many model configs are visible,
+whether the `lms` CLI belongs to that home, and what GPU telemetry exists. Exit
+1 means nothing was found — set `LM_STUDIO_HOME=/path/to/.lmstudio`.
+
+Discovery is the same on every platform: LM Studio keeps state in `~/.lmstudio`
+everywhere. The only wrinkle is WSL2, where the install lives on the Windows side
+and the WSL username need not match the Windows one, so the Windows path is
+found by enumeration rather than derived from `$HOME`. Native Linux and macOS
+take the plain `$HOME/.lmstudio` branch and never look at `/mnt`.
+
+Then run the audit and read it:
 
 ```bash
 scripts/lms-config-report.py --notes

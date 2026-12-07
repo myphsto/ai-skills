@@ -29,6 +29,9 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lmspaths  # noqa: E402
+
 # Field keys seen in the wild. Anything else is passed through but flagged.
 KEY_CONTEXT = "llm.load.contextLength"
 KEY_KV = "llm.load.llama.kCacheQuantizationType"
@@ -40,20 +43,6 @@ KEY_BATCH = "llm.load.llama.evalBatchSize"
 KEY_TEMPLATE = "llm.load.promptTemplate"
 KEY_MTP_DRAFT = "llm.load.speculativeDecoding.draftMtp"
 KEY_MTP_MAX = "llm.load.speculativeDecoding.draftMaxTokens"
-
-
-def default_config_root() -> Path:
-    home = Path.home()
-    candidates = [
-        home / ".lmstudio" / ".internal" / "user-concrete-model-default-config",
-        Path("/mnt/c/Users") / os.environ.get("USER", "") / ".lmstudio"
-        / ".internal" / "user-concrete-model-default-config",
-    ]
-    for c in candidates:
-        if c.is_dir():
-            return c
-    # Last resort: let the caller's --config-root decide.
-    return candidates[0]
 
 
 def find_models(root: Path) -> dict[str, dict]:
@@ -141,6 +130,8 @@ def main() -> int:
     )
     ap.add_argument("--config-root", type=Path, default=None,
                     help="user-concrete-model-default-config directory")
+    ap.add_argument("--lm-home", default=None,
+                    help="LM Studio home dir (or set $LM_STUDIO_HOME)")
     ap.add_argument("--native-max", type=Path, default=None,
                     help="JSON file mapping model key -> native max_context_length "
                          "(from `curl .../api/v1/models`)")
@@ -152,11 +143,12 @@ def main() -> int:
                     help="show the implicit-value notes (default with --json)")
     a = ap.parse_args()
 
-    root = a.config_root or default_config_root()
+    root = a.config_root or lmspaths.config_root(a.lm_home)
     models = find_models(root)
     if not models:
         print(f"error: no model configs found under {root}\n"
-              f"       pass --config-root explicitly", file=sys.stderr)
+              f"       run lms-doctor.py, or pass --config-root / --lm-home",
+              file=sys.stderr)
         return 2
 
     native = {}

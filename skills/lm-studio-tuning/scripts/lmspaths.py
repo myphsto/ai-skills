@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Shared LM Studio path discovery.
+
+LM Studio keeps its state in one directory per user. The location is the same on
+every platform — `~/.lmstudio` — but *which* `~` matters:
+
+  - native Linux / macOS: `$HOME/.lmstudio`
+  - WSL2 with LM Studio on the Windows host: the install lives on the Windows
+    side, reachable at `/mnt/c/Users/<windows-user>/.lmstudio`. The WSL
+    username and the Windows username are frequently different, so deriving the
+    Windows path from the POSIX one is wrong more often than right.
+
+Discovery therefore prefers evidence over inference:
+
+  1. `LM_STUDIO_HOME` / `--lm-home` if set
+  2. a config directory that actually exists and contains model JSON
+  3. the running server, via `/api/v0/token` style probes is not needed — the
+     CLI reports its own paths
+
+Nothing here is WSL-specific; the `/mnt/c` branch only fires when such a mount
+exists, so native Linux and macOS take the plain `$HOME` path.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+ENV_HOME = "LM_STUDIO_HOME"
+INTERNAL = ".internal"
+CONFIG_SUBDIR = Path(INTERNAL) / "user-concrete-model-default-config"
+SERVER_LOGS_SUBDIR = Path("server-logs")
+BIN_SUBDIR = Path("bin")
+
+
+def _wsl_windows_homes() -> list[Path]:
+    """Candidate `~/.lmstudio` dirs on the Windows side of a WSL mount.
+
+    Only considered when /mnt/c exists. Enumerates real Windows profile dirs
+    rather than assuming the WSL username maps onto one.
+    """
+    root = Path("/mnt/c/Users")
+    if not root.is_dir():
+        return []
+    out = []
+    try:
+        entries = sorted(root.iterdir())
+    except OSError:
+        return []
+    for p in entries:
+        if p.is_dir() and not p.name.startswith("$"):
+            cand = p / ".lmstudio"
+            if cand.is_dir():
+                out.append(cand)
+    return out
+
+
+def candidates(explicit: str | Path | None = None) -> list[Path]:
+    """Ordered candidate `.lmstudio` home directories."""
+    out: list[Path] = []
+    if explicit:
+        out.append(Path(explicit).expanduser())
+    env = os.environ.get(ENV_HOME)
+    if env:
+        out.append(Path(env).expanduser())
+    home = Path.home()
+    if (home / ".lmstudio").is_dir():
+        out.append(home / ".lmstudio")
+    out.extend(_wsl_windows_homes())
+    # De-duplicate while preserving order.
+    seen, uniq = set(), []
+    for c in out:
+        r = str(c.resolve()) if c.exists() else str(c)
+        if r not in seen:
+            seen.add(r)
+            uniq.append(c)
+    return uniq
+
+
+def resolve_home(explicit: str | Path | None = None) -> Path | None:
+    """First candidate that looks like an LM Studio home (has .internal)."""
+    for c in candidates(explicit):
+        if (c / INTERNAL).is_dir():
+            return c
+    # Nothing has .internal; fall back to the first existing candidate so that
+    # error messages can name a real path.
+    for c in candidates(explicit):
+        if c.exists():
+            return c
+    return None
+
+
+def config_root(explicit: str | Path | None = None) -> Path | None:
+    home = resolve_home(explicit)
+    return home / CONFIG_SUBDIR if home else None
+
+
+def server_logs(explicit: str | Path | None = None) -> Path | None:
+    home = resolve_home(explicit)
+    return home / SERVER_LOGS_SUBDIR if home else None
+
+
+def lms_binary(explicit: str | None = None) -> str | None:
+    """Locate the `lms` CLI belonging to the resolved LM Studio home.
+
+    Prefers the copy inside that home, because it is the build that matches the
+    configs being edited. Only falls back to PATH when the home ships no CLI —
+    a PATH `lms` from a *different* install would silently edit the wrong one.
+    """
+    home = resolve_home(explicit)
+    if home:
+        bin_dir = home / BIN_SUBDIR
+        for name in ("lms", "lms.exe", "lms.cmd"):
+            p = bin_dir / name
+            if p.is_file() and os.access(p, os.X_OK):
+                return str(p)
+    if home is None:
+        return shutil.which("lms") or shutil.which("lms.exe")
+    return None
+
+
+def run(cmd: list[str], timeout: int | None = None) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        class _R:
+            returncode = 127
+            stdout = ""
+            stderr = str(e)
+        return _R()  # type: ignore[return-value]

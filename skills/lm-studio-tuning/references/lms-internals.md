@@ -25,10 +25,13 @@ way the field name suggests, or when a value you wrote is being ignored.
 | Server logs | `~/.lmstudio/server-logs/<YYYY-MM>/<date>.<n>.log` |
 | CLI | `~/.lmstudio/bin/lms` (`lms.exe` on Windows) |
 
-Under WSL the Windows-side install is reachable at
-`/mnt/c/Users/<user>/.lmstudio/...`. Both the Linux and Windows paths are worth
-checking — an agent running inside WSL and one running on the host see different
-`$HOME`.
+The home directory is `~/.lmstudio` on **every** platform — macOS and native
+Linux included. Only WSL2 splits it: the install lives on the Windows side at
+`/mnt/c/Users/<windows-user>/.lmstudio`, and the WSL username need not match the
+Windows one, so derive that path by enumeration, never from `$HOME`.
+
+Set `LM_STUDIO_HOME` to override discovery on any machine. Every script in
+`scripts/` honours it, and `lms-doctor.py` prints every candidate it considered.
 
 ## Config file shape
 
