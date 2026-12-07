@@ -59,6 +59,11 @@ several steps. Rules that keep the machine usable:
   talking to is the sweep target, every unload/load stalls or degrades the
   conversation. Have the user switch to a different model first, or sweep a
   different model.
+- **One GPU, one resident model.** On a single-GPU box models cannot coexist:
+  loading a second one evicts the first. Testing a different model therefore
+  means swapping it in (unload/load), which changes which model serves the
+  session mid-conversation — that is expected, not a bug. Never propose running
+  two models side by side to "compare" on one card.
 - **Ask before running a multi-step sweep.** Show the user the exact command and
   the number of loads it implies; let them decide when to run it.
 - **Keep command timeouts short.** A sweep should not get a 40-minute timeout.
