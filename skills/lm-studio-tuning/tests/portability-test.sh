@@ -53,7 +53,9 @@ check "doctor json is valid"          0 bash -c 'python3 /opt/skill/lms-doctor.p
 
 echo "== config writing =="
 check "sweep --dry-run works"            0 python3 /opt/skill/sweep-context.py --model qwen/qwen3-9b --from 32768 --to 131072 --dry-run
-check "sweep writes contextLength"        0 bash -c 'python3 /opt/skill/sweep-context.py --model qwen/qwen3-9b --steps 65536 >/dev/null 2>&1; grep -q 65536 /home/alice/.lmstudio/.internal/user-concrete-model-default-config/qwen/qwen3-9b.json'
+CFG=/home/alice/.lmstudio/.internal/user-concrete-model-default-config/qwen/qwen3-9b.json
+check "sweep restores config on exit"    0 bash -c "python3 /opt/skill/sweep-context.py --model qwen/qwen3-9b --steps 65536 >/dev/null 2>&1; grep -qE '\"value\": *32768' $CFG"
+check "sweep --keep retains value"       0 bash -c "python3 /opt/skill/sweep-context.py --model qwen/qwen3-9b --steps 65536 --keep >/dev/null 2>&1; grep -qE '\"value\": *65536' $CFG"
 
 echo "== client config sync =="
 mkdir -p /home/alice/.config/opencode

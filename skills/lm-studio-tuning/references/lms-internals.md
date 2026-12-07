@@ -117,6 +117,21 @@ Parallelism still costs throughput in practice — one A/B measured 184 tok/s at
 unconfirmed and may be the JIT load not applying q8_0 KV. Keep `--parallel 1`
 for benchmarking so the numbers are comparable.
 
+**`--parallel` is a CLI-load flag only — there is no config key for it.** The
+per-model JSON (`user-concrete-model-default-config/`) has no `parallel` field,
+and a grep of the whole `.lmstudio` tree finds no user-settable one. So a **JIT
+load** (triggered by an API request) always uses LM Studio's internal default —
+`parallel 4` on current builds — and you cannot pin it from the config. The only
+ways to control it:
+
+- pass `--parallel 1` explicitly on `lms load` (what the sweep scripts do), or
+- accept the JIT default and account for it.
+
+This matters because the JIT parallel-4 load is what a client hitting the API
+gets, even after you have tuned the config. If a model "exceeds context" only
+under the client but not under `lms load --parallel 1`, suspect the load path,
+not the config.
+
 LMS rounds the configured context up to a multiple it likes: a config of 45000
 loads as `n_ctx_slot = 45056`.
 

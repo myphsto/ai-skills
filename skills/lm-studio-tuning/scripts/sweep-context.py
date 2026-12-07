@@ -31,20 +31,8 @@ DEFAULT_FLOOR_MIB = 1536
 
 
 def run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, text=True, **kw)
-
-
-def vram_mib() -> tuple[int, int]:
-    """(used, free) MiB. Returns (-1, -1) if nvidia-smi is unavailable."""
-    r = run(["nvidia-smi", "--query-gpu=memory.used,memory.free",
-             "--format=csv,noheader,nounits"])
-    if r.returncode != 0:
-        return -1, -1
-    try:
-        used, free = (int(x) for x in r.stdout.strip().split(","))
-        return used, free
-    except ValueError:
-        return -1, -1
+    # Delegate to the shared runner so every lms call is time-bounded.
+    return lmspaths.run(cmd, **kw)
 
 
 def config_path(root: Path, model: str) -> Path:
@@ -109,11 +97,22 @@ def main() -> int:
                     help="explicit ascending context list (overrides --from/--to)")
     ap.add_argument("--floor-mib", type=int, default=DEFAULT_FLOOR_MIB,
                     help="stop when free VRAM drops below this (default 1536)")
+    ap.add_argument("--max-steps", type=int, default=16,
+                    help="hard cap on load attempts (default 16; 0 = unlimited)")
     ap.add_argument("--gpu", default="max")
     ap.add_argument("--parallel", type=int, default=1)
-    ap.add_argument("--ttl", type=int, default=600)
+    ap.add_argument("--ttl", type=int, default=60,
+                    help="idle-unload TTL in seconds for each sweep load "
+                         "(default 60; the model auto-ejects shortly after "
+                         "the sweep ends)")
+    ap.add_argument("--load-timeout", type=int, default=300,
+                    help="kill any single model load that takes longer than "
+                         "this many seconds (default 300; 0 = no cap)")
     ap.add_argument("--settle", type=float, default=2.0,
                     help="seconds to wait after unload before reload")
+    ap.add_argument("--keep", action="store_true",
+                    help="leave the config at the last swept value instead of "
+                         "restoring the original on exit")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -124,6 +123,11 @@ def main() -> int:
               f"       run lms-doctor.py, or pass --config-root / --lm-home",
               file=sys.stderr)
         return 2
+
+    # Snapshot the original so the sweep can always put it back. Without this a
+    # sweep leaves the config at whatever the last iteration wrote — surprising,
+    # and it can silently downgrade a tuned model (this happened in practice).
+    original = path.read_text()
 
     if a.steps:
         ctxs = sorted(a.steps)
@@ -154,39 +158,80 @@ def main() -> int:
     print(f"{'ctx':>9} {'loaded':>7} {'n_ctx':>9} {'used MiB':>9} {'free MiB':>9}")
     log = server_log_path(a.lm_home)
     best = None
-    results = []
-    for n in ctxs:
+    rc = 0
+    attempts = 0
+    if lms and lmspaths.gpu_mem()[1] < 0:
+        print("warn: no GPU telemetry (nvidia-smi) — the free-memory floor "
+              "cannot be enforced; the sweep will climb the whole range up to "
+              f"--max-steps {a.max_steps or '(unlimited)'}", file=sys.stderr)
+    try:
+        for n in ctxs:
+            attempts += 1
+            if a.max_steps and attempts > a.max_steps:
+                print(f"\n  ABORT: reached --max-steps {a.max_steps}",
+                      file=sys.stderr)
+                rc = 1
+                break
+            if lms:
+                run([lms, "unload", a.model])
+                time.sleep(a.settle)
+                # Pre-flight: refuse to start a load that would push the
+                # machine below the floor. Aborting before the load beats
+                # aborting after the GPU has already thrashed.
+                pre_free = lmspaths.gpu_mem()[1]
+                if pre_free >= 0 and pre_free < a.floor_mib:
+                    print(f"\n  ABORT at {n}: {pre_free} MiB free is already "
+                          f"below the {a.floor_mib} MiB floor. Free memory "
+                          f"(unload other models) before sweeping.",
+                          file=sys.stderr)
+                    rc = 1
+                    break
+            set_context(path, n)
+
+            loaded = False
+            if lms:
+                low = lmspaths.load_with_mem_guard(
+                    lms, a.model,
+                    ["--gpu", a.gpu, "--parallel", str(a.parallel),
+                     "--ttl", str(a.ttl), "-y"],
+                    a.floor_mib, timeout_s=(a.load_timeout or None))
+                if low:
+                    run([lms, "unload", a.model])
+                    print(f"\n  ABORT at {n}: free GPU memory dropped below "
+                          f"the {a.floor_mib} MiB floor mid-load; load killed "
+                          f"and model unloaded.", file=sys.stderr)
+                    rc = 1
+                    break
+                loaded = a.model in run([lms, "ps"]).stdout
+
+            used, free = lmspaths.gpu_mem()
+            nctx = tail_n_ctx(log, 0) if lms else None
+            print(f"{n:>9} {str(loaded) if lms else '-':>7} "
+                  f"{str(nctx) if nctx else '-':>9} "
+                  f"{used if used >= 0 else '-':>9} {free if free >= 0 else '-':>9}")
+
+            if lms and not loaded:
+                tail = " ".join(r.stdout.split())[-160:]
+                print(f"\n  load failed at {n}: {tail}", file=sys.stderr)
+                rc = 1
+                break
+
+            best = n
+            if free >= 0 and free < a.floor_mib:
+                print(f"\n  STOP: {free} MiB free < {a.floor_mib} MiB floor. "
+                      f"Largest passing step: {best}", file=sys.stderr)
+                sys.stderr.flush()
+                break
+    finally:
+        # Always leave the machine as we found it: config back to its original
+        # value, nothing left resident holding VRAM. A sweep that stops midway
+        # must not wedge the desktop or silently downgrade the model.
         if lms:
-            run([lms, "unload", "--all"])
-            time.sleep(a.settle)
-        set_context(path, n)
-
-        loaded = False
-        if lms:
-            r = run([lms, "load", a.model, "--gpu", a.gpu,
-                     "--parallel", str(a.parallel), "--ttl", str(a.ttl), "-y"])
-            loaded = a.model in run([lms, "ps"]).stdout
-
-        used, free = vram_mib()
-        nctx = tail_n_ctx(log, 0) if lms else None
-        print(f"{n:>9} {str(loaded) if lms else '-':>7} "
-              f"{str(nctx) if nctx else '-':>9} "
-              f"{used if used >= 0 else '-':>9} {free if free >= 0 else '-':>9}")
-
-        if lms and not loaded:
-            tail = " ".join(r.stdout.split())[-160:]
-            print(f"\n  load failed at {n}: {tail}", file=sys.stderr)
-            print(f"  config left at {n}; set it back or pick a lower step",
-                  file=sys.stderr)
-            sys.stderr.flush()
-            return 1
-
-        best = n
-        if free >= 0 and free < a.floor_mib:
-            print(f"\n  STOP: {free} MiB free < {a.floor_mib} MiB floor. "
-                  f"Largest passing step: {best}", file=sys.stderr)
-            sys.stderr.flush()
-            break
+            run([lms, "unload", a.model])
+        if not a.keep:
+            path.write_text(original)
+            print("\nconfig restored to its pre-sweep state "
+                  "(use --keep to retain the last swept value)", file=sys.stderr)
 
     sys.stdout.flush()
     if best and lms:
@@ -194,7 +239,7 @@ def main() -> int:
     elif best:
         print(f"\nconfigs written up to {best}; reload LM Studio to apply. "
               f"No CLI was available to verify a load.", file=sys.stderr)
-    return 0
+    return rc
 
 
 if __name__ == "__main__":

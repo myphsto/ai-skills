@@ -49,6 +49,24 @@ Never assume a field is active because it exists in the JSON. Confirm with a loa
 
 ## The workflow
 
+### 0. Sweeps are expensive — budget for them
+
+Every sweep step loads the model from scratch. On a large model that is minutes
+of 100% GPU per step (weights re-read, KV cache re-allocated), and a sweep is
+several steps. Rules that keep the machine usable:
+
+- **Never sweep the model serving the current session.** If the agent you are
+  talking to is the sweep target, every unload/load stalls or degrades the
+  conversation. Have the user switch to a different model first, or sweep a
+  different model.
+- **Ask before running a multi-step sweep.** Show the user the exact command and
+  the number of loads it implies; let them decide when to run it.
+- **Keep command timeouts short.** A sweep should not get a 40-minute timeout.
+  If it cannot finish in a couple of minutes, narrow the range (`--steps`) and
+  run it in pieces.
+- Sweeps restore the config on exit by default; `--keep` retains the last swept
+  value. Loads use a 60s idle TTL, so the GPU frees itself shortly after.
+
 ### 1. Find the context ceiling
 
 ```bash
@@ -61,8 +79,23 @@ Ascending order, one context at a time, aborting when free VRAM drops below
 at load time.
 
 Marginal KV cost per token is roughly linear once weights are resident, so the
-last successful step is usually within one step of the ceiling. If a step fails,
-the config is left at that value; fix it before walking away.
+last successful step is usually within one step of the ceiling. The config is
+restored to its original value on exit (including failure and Ctrl-C); pass
+`--keep` to retain the swept value.
+
+### 1b. Tune MTP alongside context
+
+Speculative decoding is not a free speedup: the draft head's KV cache scales with
+the context window, so n-max tuning moves the ceiling you can afford. Sweep them
+together, context inner:
+
+```bash
+scripts/mtp-sweep.py --model qwen/qwen4-35b-a3b --n-max 1 2 3
+```
+
+It reads MTP capability from the GGUF metadata cache first (`--check-only` to
+inspect) and refuses to pretend a headless model supports speculation. Same
+restore-on-exit and short-TTL rules apply.
 
 ### 2. Pin what was implicit
 
@@ -105,6 +138,13 @@ server address with the user rather than assuming — set `LM_STUDIO_BASE` or pa
 **`--parallel N` does not divide the context.** Slots share one KV buffer; a
 parallel-4 load still reports `n_ctx_slot = 262144`. See
 [references/lms-internals.md](references/lms-internals.md#context-what-the-number-really-controls).
+
+**JIT loads use `--parallel 4` and you cannot pin it from the config.** There is
+no `parallel` key in the per-model JSON; `--parallel` is a CLI-load flag only.
+So any load triggered by an API request uses LM Studio's internal default (4 on
+current builds), even after you have tuned the config. If a model behaves
+differently under a client than under `lms load --parallel 1`, suspect the load
+path, not the config. Use explicit `lms load --parallel 1` when you need 1.
 
 **Client-side decode timing is wrong for always-thinking models.** Reasoning
 tokens are generated before the first content token, so a TTFT-based decoderate

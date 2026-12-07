@@ -25,9 +25,17 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 ENV_HOME = "LM_STUDIO_HOME"
+# Default wall-clock cap for any subprocess. Without this a hung `lms load`
+# blocks the caller forever — the machine keeps loading while the script sits
+# there. Bounded is always better than unbounded, even if the bound is generous.
+DEFAULT_TIMEOUT = 180
+# Wall-clock cap for a single model load inside the memory guard. A load that
+# exceeds this is killed rather than left to hammer the GPU indefinitely.
+DEFAULT_LOAD_TIMEOUT = 300
 INTERNAL = ".internal"
 CONFIG_SUBDIR = Path(INTERNAL) / "user-concrete-model-default-config"
 SERVER_LOGS_SUBDIR = Path("server-logs")
@@ -121,11 +129,71 @@ def lms_binary(explicit: str | None = None) -> str | None:
 
 
 def run(cmd: list[str], timeout: int | None = None) -> subprocess.CompletedProcess:
+    # timeout=None means "use the default", not "wait forever". Callers that need
+    # a longer bound pass it explicitly.
+    if timeout is None:
+        timeout = DEFAULT_TIMEOUT
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    except (OSError, subprocess.TimeoutExpired) as e:
+    except subprocess.TimeoutExpired:
+        class _R:
+            returncode = 124
+            stdout = ""
+            stderr = f"command timed out after {timeout}s: {' '.join(cmd)}"
+        return _R()  # type: ignore[return-value]
+    except OSError as e:
         class _R:
             returncode = 127
             stdout = ""
             stderr = str(e)
         return _R()  # type: ignore[return-value]
+
+
+def gpu_mem() -> tuple[int, int]:
+    """(used, free) MiB from nvidia-smi. (-1, -1) if unavailable."""
+    r = run(["nvidia-smi", "--query-gpu=memory.used,memory.free",
+             "--format=csv,noheader,nounits"], timeout=10)
+    if r.returncode != 0:
+        return -1, -1
+    try:
+        used, free = (int(x) for x in r.stdout.strip().split(","))
+        return used, free
+    except ValueError:
+        return -1, -1
+
+
+def load_with_mem_guard(cli: str, model: str, load_args: list[str],
+                        floor_mib: int, mem_reader=gpu_mem,
+                        poll: float = 1.0, timeout_s: int | None = None) -> bool:
+    """Run `<cli> load <model> ...` watching free GPU memory while it loads.
+
+    Returns True if the load was killed — either because free memory dropped
+    below floor_mib, or because it exceeded timeout_s. A sweep must abort the
+    moment the machine gets tight or a load stalls — not climb until something
+    crashes, and not hang forever on a slow one. The caller is responsible for
+    unloading the model afterwards.
+
+    mem_reader is injectable so the guard can be tested without a GPU.
+    """
+    if timeout_s is None:
+        timeout_s = DEFAULT_LOAD_TIMEOUT
+    cmd = [cli, "load", model, *load_args]
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+    except OSError:
+        return False
+    low = False
+    start = time.monotonic()
+    while proc.poll() is None:
+        _, free = mem_reader()
+        if free >= 0 and free < floor_mib:
+            low = True
+            proc.kill()
+            break
+        if time.monotonic() - start > timeout_s:
+            low = True
+            proc.kill()
+            break
+        time.sleep(poll)
+    return low
