@@ -30,6 +30,18 @@
       "prompt": "bench.py reports 1137 tok/s decode for a model that felt slow. what's wrong with my measurement?",
       "expected_output": "Agent identifies that for an always-thinking model, TTFT-based decode measurement only counts post-reasoning content tokens and therefore overstates throughput. Redirects to the server's own print_timing log lines for trustworthy numbers, and flags that reasoning tokens are generated before the first content token.",
       "files": []
+    },
+    {
+      "id": 6,
+      "prompt": "a context sweep on my 32GB card climbed past what fits and my desktop froze. shouldn't the tooling have stopped earlier?",
+      "expected_output": "Agent explains the layered aborts that now exist: pre-flight floor check before each load, a mid-load watchdog that kills the load when free VRAM drops below --floor-mib, --max-steps as a hard cap, and restore-on-exit so the config is never left at a swept value. Notes the sweep is bounded by default and that a frozen desktop usually means the floor was too low or telemetry was unavailable (warned, not silently skipped).",
+      "files": []
+    },
+    {
+      "id": 7,
+      "prompt": "I pinned parallel 1 in the model config but API requests still load with 4 slots. why?",
+      "expected_output": "Agent explains that --parallel is a CLI-load flag with no per-model config key, so JIT loads triggered by API requests always use LM Studio's internal default (4 on current builds) and cannot be pinned from the config. Recommends explicit `lms load --parallel 1` when 1 is needed, and notes this is a load-path difference, not a config error.",
+      "files": []
     }
   ]
 }
