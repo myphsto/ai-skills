@@ -15,8 +15,8 @@
     },
     {
       "id": 3,
-      "prompt": "gemma-4-31b takes forever to answer anything. It's generating thousands of tokens before it says anything. is there a reasoning budget setting?",
-      "expected_output": "Agent does not assume a budget knob exists. Checks the chat template / model card and finds the reasoning control is a binary template variable (enableThinking) with no budget, explains that graded effort values may collapse to identical output on this model, and warns that reasoning_effort:none can disable tool calling on some models before recommending it for agent use.",
+      "prompt": "qwen3.8-27b takes forever to answer anything. It's generating thousands of tokens before it says anything. is there a reasoning budget setting?",
+      "expected_output": "Agent does not assume a budget knob or a uniform scale exists. Inspects the chat template and finds the accepted reasoning_effort values are model-specific (Qwen3.8 accepts xhigh/medium/low — no off/high; Qwen4 accepts xhigh/high/low/off; gemma/glm/nemotron/qwen3.6 are binary enable_thinking only; gpt-oss has effort but no enable_thinking). Explains there is no token budget, only these discrete controls, and warns that reasoning_effort:none/off can disable tool calling on some models before recommending it for agent use.",
       "files": []
     },
     {

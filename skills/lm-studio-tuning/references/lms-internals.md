@@ -203,6 +203,20 @@ appeared across models on one machine:
 | Graded effort in the template | qwen3.8-27b `reasoningEffort` | template raises on unknown values |
 | OpenAI-standard field | `/v1` `reasoning_effort` | server maps it, sometimes lossily |
 
+The accepted `reasoning_effort` values are **per-model** — do not assume one scale
+applies everywhere. Verified from the chat templates on one install:
+
+| Model | `enable_thinking` | accepted `reasoning_effort` |
+|---|---|---|
+| qwen4-35b-a3b | yes | `xhigh, high, low, off` |
+| qwen3.8-27b | yes | `xhigh, medium, low` (no `off`, no `high`) |
+| qwen3.6-27b / 35b, glm-4.7, nemotron-3, gemma-4 | yes | none (binary only) |
+| gpt-oss-20b | **no** | yes (effort without a thinking flag) |
+
+So "turn thinking down" means different things per model, and a value accepted on
+one may be rejected (or silently collapse) on another. Read the template, not the
+model name.
+
 Consequences worth testing rather than assuming:
 
 - `/v1` accepts `none, minimal, low, medium, high, xhigh` on some models and
