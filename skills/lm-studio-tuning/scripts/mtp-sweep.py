@@ -142,7 +142,7 @@ def main() -> int:
                          "(default 60; short so the GPU is freed promptly)")
     ap.add_argument("--load-timeout", type=int, default=300,
                     help="kill any single model load that takes longer than "
-                         "this many seconds (default 300; 0 = no cap)")
+                         "this many seconds (default 300)")
     ap.add_argument("--settle", type=float, default=2.0)
     ap.add_argument("--check-only", action="store_true",
                     help="report MTP capability and exit; change nothing")
@@ -251,11 +251,14 @@ def _sweep(a, path: Path, lms: str, log: Path | None) -> tuple[list[dict], bool]
             if low:
                 lmspaths.run([lms, "unload", a.model])
                 print(f"\n  ABORT at ctx {ctx}: free GPU memory dropped below "
-                      f"the {a.floor_mib} MiB floor mid-load; load killed and "
-                      f"model unloaded.", file=sys.stderr)
+                      f"the {a.floor_mib} MiB floor mid-load; load process "
+                      f"killed and model unloaded.", file=sys.stderr)
                 aborted = True
                 break
-            loaded = a.model in lmspaths.run([lms, "ps"]).stdout
+            # match the identifier field, not a substring: a longer key
+            # containing this one would otherwise read as "loaded"
+            loaded = any(ln.split() and ln.split()[0].split(":")[0] == a.model
+                        for ln in lmspaths.run([lms, "ps"]).stdout.splitlines())
             used, free = lmspaths.gpu_mem()
             nctx = n_ctx_from_log(log) if loaded else None
             if not a.json:

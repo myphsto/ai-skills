@@ -107,7 +107,7 @@ def main() -> int:
                          "the sweep ends)")
     ap.add_argument("--load-timeout", type=int, default=300,
                     help="kill any single model load that takes longer than "
-                         "this many seconds (default 300; 0 = no cap)")
+                         "this many seconds (default 300)")
     ap.add_argument("--settle", type=float, default=2.0,
                     help="seconds to wait after unload before reload")
     ap.add_argument("--keep", action="store_true",
@@ -198,11 +198,14 @@ def main() -> int:
                 if low:
                     run([lms, "unload", a.model])
                     print(f"\n  ABORT at {n}: free GPU memory dropped below "
-                          f"the {a.floor_mib} MiB floor mid-load; load killed "
-                          f"and model unloaded.", file=sys.stderr)
+                          f"the {a.floor_mib} MiB floor mid-load; load process "
+                          f"killed and model unloaded.", file=sys.stderr)
                     rc = 1
                     break
-                loaded = a.model in run([lms, "ps"]).stdout
+                # match the identifier field, not a substring: a longer key
+                # containing this one would otherwise read as "loaded"
+                loaded = any(ln.split() and ln.split()[0].split(":")[0] == a.model
+                            for ln in run([lms, "ps"]).stdout.splitlines())
 
             used, free = lmspaths.gpu_mem()
             nctx = tail_n_ctx(log, 0) if lms else None
@@ -223,9 +226,9 @@ def main() -> int:
                 sys.stderr.flush()
                 break
     finally:
-        # Always leave the machine as we found it: config back to its original
-        # value, nothing left resident holding VRAM. A sweep that stops midway
-        # must not wedge the desktop or silently downgrade the model.
+        # Always restore: config back to its original value, nothing left
+        # resident holding VRAM. A sweep that stops midway must not wedge the
+        # desktop or silently downgrade the model.
         if lms:
             run([lms, "unload", a.model])
         if not a.keep:

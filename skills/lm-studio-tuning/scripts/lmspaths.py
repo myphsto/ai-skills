@@ -13,9 +13,9 @@ every platform — `~/.lmstudio` — but *which* `~` matters:
 Discovery therefore prefers evidence over inference:
 
   1. `LM_STUDIO_HOME` / `--lm-home` if set
-  2. a config directory that actually exists and contains model JSON
-  3. the running server, via `/api/v0/token` style probes is not needed — the
-     CLI reports its own paths
+  2. the POSIX `$HOME/.lmstudio`, if it exists
+  3. Windows-side homes under `/mnt/c/Users/*/.lmstudio`, found by
+     enumeration (only when such a mount exists)
 
 Nothing here is WSL-specific; the `/mnt/c` branch only fires when such a mount
 exists, so native Linux and macOS take the plain `$HOME` path.
@@ -33,8 +33,10 @@ ENV_HOME = "LM_STUDIO_HOME"
 # blocks the caller forever — the machine keeps loading while the script sits
 # there. Bounded is always better than unbounded, even if the bound is generous.
 DEFAULT_TIMEOUT = 180
-# Wall-clock cap for a single model load inside the memory guard. A load that
-# exceeds this is killed rather than left to hammer the GPU indefinitely.
+# Wall-clock cap for a single model load inside the memory guard. When it
+# trips, the waiting CLI process is killed — but that does NOT cancel the
+# server-side load; it runs to completion, and the caller's targeted
+# `lms unload` is what actually frees the VRAM.
 DEFAULT_LOAD_TIMEOUT = 300
 INTERNAL = ".internal"
 CONFIG_SUBDIR = Path(INTERNAL) / "user-concrete-model-default-config"
@@ -167,11 +169,12 @@ def load_with_mem_guard(cli: str, model: str, load_args: list[str],
                         poll: float = 1.0, timeout_s: int | None = None) -> bool:
     """Run `<cli> load <model> ...` watching free GPU memory while it loads.
 
-    Returns True if the load was killed — either because free memory dropped
-    below floor_mib, or because it exceeded timeout_s. A sweep must abort the
-    moment the machine gets tight or a load stalls — not climb until something
-    crashes, and not hang forever on a slow one. The caller is responsible for
-    unloading the model afterwards.
+    Returns True if the guard tripped — free memory dropped below floor_mib, or
+    the load exceeded timeout_s — and the waiting CLI process was killed. The
+    kill only stops the client wait: `lms load` is a thin client, so the
+    server-side load still runs to completion or failure; the caller's targeted
+    `lms unload` is what actually frees the VRAM. A sweep must abort the moment
+    the machine gets tight or a load stalls — not climb until something crashes.
 
     mem_reader is injectable so the guard can be tested without a GPU.
     """

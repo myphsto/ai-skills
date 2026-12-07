@@ -34,7 +34,7 @@
     {
       "id": 6,
       "prompt": "a context sweep on my 32GB card climbed past what fits and my desktop froze. shouldn't the tooling have stopped earlier?",
-      "expected_output": "Agent explains the layered aborts that now exist: pre-flight floor check before each load, a mid-load watchdog that kills the load when free VRAM drops below --floor-mib, --max-steps as a hard cap, and restore-on-exit so the config is never left at a swept value. Notes the sweep is bounded by default and that a frozen desktop usually means the floor was too low or telemetry was unavailable (warned, not silently skipped).",
+      "expected_output": "Agent explains the layered aborts that now exist: pre-flight floor check before each load, a mid-load watchdog that kills the waiting load process when free VRAM drops below --floor-mib (the server-side load itself still runs to completion — the targeted unload is what frees VRAM), --max-steps as a hard cap, and restore-on-exit so the config is never left at a swept value. Notes the sweep is bounded by default and that a frozen desktop usually means the floor was too low or telemetry was unavailable (warned, not silently skipped).",
       "files": []
     },
     {

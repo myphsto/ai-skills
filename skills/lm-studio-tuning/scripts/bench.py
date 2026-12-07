@@ -140,7 +140,7 @@ def main() -> int:
     print(json.dumps(out, indent=2))
     if out["reasoning_chars"] > 500:
         print(f"\nWARNING: {out['reasoning_chars']} reasoning chars were generated "
-              f"before the first content token.\nd         decode_tps above measures "
+              f"before the first content token.\n         decode_tps above measures "
               f"the answer, not the model. Use the server's own timing log.",
               file=sys.stderr)
     return 0

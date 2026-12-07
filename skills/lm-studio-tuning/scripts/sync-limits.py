@@ -111,7 +111,9 @@ def main() -> int:
     ap.add_argument("--lm-home", default=None,
                     help="LM Studio home dir (or set $LM_STUDIO_HOME)")
     ap.add_argument("--apply", action="store_true",
-                    help="write matching limits back to the client config")
+                    help="write matching limits back to the client config "
+                         "(rewrites it as plain JSON — comments are not "
+                         "preserved; a .pre-sync backup is kept)")
     ap.add_argument("--check", action="store_true", help="report only (default)")
     ap.add_argument("--output", type=int, default=16384,
                     help="limit.output to set (default 16384)")

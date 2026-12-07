@@ -16,6 +16,7 @@ fi
 
 # A synthetic "other machine": different username, native Linux layout, no /mnt/c.
 # Mounted read-only at /opt/skill so nothing here can touch the real install.
+mkdir -p /tmp/opencode
 cat > /tmp/opencode/.portability-inner.sh <<'INNER'
 set -uo pipefail
 pass=0; fail=0
