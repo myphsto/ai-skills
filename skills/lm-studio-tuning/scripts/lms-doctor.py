@@ -24,6 +24,8 @@ import json
 import os
 import platform
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -43,6 +45,42 @@ def gpu_telemetry() -> list[str]:
     if platform.system() == "Darwin":
         tools.append("Apple Silicon (unified memory — no per-process VRAM read)")
     return tools
+
+
+def topology() -> dict:
+    """Where this shell sits relative to the LM Studio server.
+
+    Under WSL2 NAT the server runs on the Windows host, which is *not*
+    localhost — it is the default-gateway address of the WSL network. One
+    probe of each candidate answers the topology in a line, so nobody has
+    to go looking for the server the hard way.
+    """
+    distro = lmspaths.wsl_distro()
+    info: dict = {"environment": f"WSL2 ({distro})" if distro else "native"}
+    if not distro:
+        return info
+    r = lmspaths.run(["ip", "-4", "route", "show", "default"], timeout=5)
+    gw = None
+    if r.returncode == 0:
+        parts = r.stdout.split()
+        if "via" in parts:
+            gw = parts[parts.index("via") + 1]
+    info["windows_host_candidate"] = gw
+    probes = {"localhost": "http://localhost:1234/v1/models"}
+    if gw:
+        probes[f"gateway ({gw})"] = f"http://{gw}:1234/v1/models"
+    reachable = {}
+    for label, url in probes.items():
+        try:
+            with urllib.request.urlopen(url, timeout=2) as resp:
+                reachable[label] = f"up (HTTP {resp.status})"
+        except urllib.error.HTTPError as e:
+            # 401 still means the server is there and wants a key.
+            reachable[label] = f"up (HTTP {e.code} — needs API key)" if e.code == 401 else f"HTTP {e.code}"
+        except Exception:
+            reachable[label] = "unreachable"
+    info["server_probes"] = reachable
+    return info
 
 
 def count_models(root: Path | None) -> int:
@@ -79,6 +117,7 @@ def main() -> int:
     info = {
         "platform": f"{platform.system()} {platform.machine()}",
         "python": platform.python_version(),
+        "topology": topology(),
         "lm_studio_home": str(home) if home else None,
         "config_root": str(root) if root else None,
         "model_configs": count_models(root),
@@ -95,6 +134,12 @@ def main() -> int:
     else:
         print(f"platform:          {info['platform']}")
         print(f"python:            {info['python']}")
+        topo = info["topology"]
+        print(f"environment:       {topo['environment']}")
+        if "windows_host_candidate" in topo:
+            print(f"windows host:      {topo['windows_host_candidate'] or 'unknown'} (WSL2 NAT gateway)")
+            for label, status in topo["server_probes"].items():
+                print(f"  server @ {label}: {status}")
         print(f"lm studio home:    {info['lm_studio_home'] or 'NOT FOUND'}")
         print(f"config root:       {info['config_root'] or 'NOT FOUND'}")
         print(f"model configs:     {info['model_configs']}")

@@ -44,6 +44,24 @@ SERVER_LOGS_SUBDIR = Path("server-logs")
 BIN_SUBDIR = Path("bin")
 
 
+def wsl_distro() -> str | None:
+    """Name of the WSL distro this process runs in, None on native Linux.
+
+    Two signals, cheapest first: `$WSL_DISTRO_NAME` (set by WSL in every
+    shell) and a `microsoft` token in `/proc/version` (the kernel build
+    string). Deliberately minimal — no kernel-version matrices.
+    """
+    name = os.environ.get("WSL_DISTRO_NAME")
+    if name:
+        return name
+    try:
+        if "microsoft" in Path("/proc/version").read_text(errors="replace").lower():
+            return "WSL"
+    except OSError:
+        pass
+    return None
+
+
 def _wsl_windows_homes() -> list[Path]:
     """Candidate `~/.lmstudio` dirs on the Windows side of a WSL mount.
 

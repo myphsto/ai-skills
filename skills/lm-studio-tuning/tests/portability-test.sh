@@ -51,6 +51,7 @@ echo "== no-WSL assumptions =="
 check "no /mnt/c needed"                 0 bash -c '! ls -d /mnt/c >/dev/null 2>&1'
 check "no lms.exe borrowed from foreign home" 0 bash -c '! python3 /opt/skill/lms-doctor.py --json | grep -q "lms.exe"'
 check "doctor json is valid"          0 bash -c 'python3 /opt/skill/lms-doctor.py --json | python3 -c "import json,sys; json.load(sys.stdin)"'
+check "doctor reports topology without crashing" 0 bash -c 'python3 /opt/skill/lms-doctor.py --json | grep -q "\"environment\""'
 
 echo "== config writing =="
 check "sweep --dry-run works"            0 python3 /opt/skill/sweep-context.py --model qwen/qwen3-9b --from 32768 --to 131072 --dry-run

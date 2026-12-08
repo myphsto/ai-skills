@@ -26,8 +26,12 @@ scripts/lms-doctor.py
 ```
 
 It reports the LM Studio home it resolved, how many model configs are visible,
-whether the `lms` CLI belongs to that home, and what GPU telemetry exists. Exit
-1 means nothing was found — set `LM_STUDIO_HOME=/path/to/.lmstudio`.
+whether the `lms` CLI belongs to that home, what GPU telemetry exists, and the
+**topology**: environment (native vs WSL2 + distro), the Windows-host candidate
+(WSL2 NAT gateway), and a live probe of which endpoint actually serves LM
+Studio. Under WSL2 NAT the server is on the Windows host — reachable at the
+gateway IP, *not* localhost. Trust the probe; don't go looking for the server.
+Exit 1 means nothing was found — set `LM_STUDIO_HOME=/path/to/.lmstudio`.
 
 Discovery is the same on every platform: LM Studio keeps state in `~/.lmstudio`
 everywhere. The only wrinkle is WSL2, where the install lives on the Windows side
@@ -139,6 +143,14 @@ server address with the user rather than assuming — set `LM_STUDIO_BASE` or pa
 `--base`.
 
 ## Traps that cost time
+
+**The ceiling is server truth, not file truth.** GGUF headers give you
+`n_layer`/`n_head`/`n_embd`, but LMS rounds context up, reserves KV, and may
+quantize it — header math overestimated inkling-2-mini's ceiling (131K+ computed,
+64K accepted). The sweep measures what the server will actually honor; that is
+the only ground truth. Want a model's *nominal* context to pick a sweep starting
+point? Curl the model card (HF API) — that is fine. Parsing the GGUF binary is
+not: it answers a question nobody can act on.
 
 **`--parallel N` does not divide the context.** Slots share one KV buffer; a
 parallel-4 load still reports `n_ctx_slot = 262144`. See
