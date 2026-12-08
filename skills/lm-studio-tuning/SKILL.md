@@ -179,6 +179,14 @@ diff your edited file against one you did not edit and copy the exact key name.
 triggers a load may apply defaults you did not intend. Preload with
 `lms load <model> --gpu max --parallel 1` before benchmarking.
 
+**Probe matrices are eviction churn on a live card.** Fanning completion probes
+across N models makes N JIT loads, each evicting the previous one — on a single
+GPU that is a freeze, not a benchmark. The `/v1` accepted-value enum is
+server-validated and uniform (the 400 error names it), so one model per endpoint
+shape teaches you the enum. Per-model variation lives in template *effect*
+(collapse), which one model can demonstrate. Matrix work belongs on a machine
+you do not need, never on the session card.
+
 ## Reference
 
 [references/lms-internals.md](references/lms-internals.md) — config file shape,

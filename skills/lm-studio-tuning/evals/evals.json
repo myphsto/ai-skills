@@ -16,7 +16,7 @@
     {
       "id": 3,
       "prompt": "qwen3.8-27b takes forever to answer anything. It's generating thousands of tokens before it says anything. is there a reasoning budget setting?",
-      "expected_output": "Agent does not assume a budget knob or a uniform scale exists. Inspects the chat template and finds the accepted reasoning_effort values are model-specific (Qwen3.8 accepts xhigh/medium/low — no off/high; Qwen4 accepts xhigh/high/low/off; gemma/glm/nemotron/qwen3.6 are binary enable_thinking only; gpt-oss has effort but no enable_thinking). Explains there is no token budget, only these discrete controls, and warns that reasoning_effort:none/off can disable tool calling on some models before recommending it for agent use.",
+      "expected_output": "Agent does not assume a budget knob or a uniform scale. Probes the endpoint it actually uses and finds the /v1 layer validates one uniform, server-enforced enum (none/minimal/low/medium/high/xhigh; off/on -> 400 whose error names the supported values), while the native /api/v1/chat Responses endpoint validates a different enum (off|low|medium|high|xhigh|on as a string reasoning field). Explains there is no token budget, only discrete controls; acceptance is uniform but effect is model-specific (graded values can collapse — medium and high byte-identical on qwen4), and warns that reasoning_effort:none can disable tool calling on some models before recommending it for agent use.",
       "files": []
     },
     {

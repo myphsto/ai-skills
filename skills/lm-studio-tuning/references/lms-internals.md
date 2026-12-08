@@ -203,26 +203,24 @@ appeared across models on one machine:
 | Graded effort in the template | qwen3.8-27b `reasoningEffort` | template raises on unknown values |
 | OpenAI-standard field | `/v1` `reasoning_effort` | server maps it, sometimes lossily |
 
-The accepted `reasoning_effort` values are **per-model** — do not assume one scale
-applies everywhere. Verified from the chat templates on one install:
+At the `/v1` layer the accepted set is **uniform and server-validated** — the
+400 error names it: `none, minimal, low, medium, high, xhigh`; `off`/`on` are
+rejected. Verified by probe across seven models on two installs (LM Studio
+0.4.30+). What varies per model is not
+acceptance but *effect*: templates may collapse graded values or map them onto
+a binary flag.
 
-| Model | `enable_thinking` | accepted `reasoning_effort` |
-|---|---|---|
-| qwen4-35b-a3b | yes | `xhigh, high, low, off` |
-| qwen3.8-27b | yes | `xhigh, medium, low` (no `off`, no `high`) |
-| qwen3.6-27b / 35b, glm-4.7, nemotron-3, gemma-4 | yes | none (binary only) |
-| gpt-oss-20b | **no** | yes (effort without a thinking flag) |
-
-So "turn thinking down" means different things per model, and a value accepted on
-one may be rejected (or silently collapse) on another. Read the template, not the
-model name.
+The native Responses endpoint (`/api/v1/chat`) validates a **different** enum:
+`reasoning` is a string field accepting `off | low | medium | high | xhigh | on`
+(`off` → zero reasoning tokens; `none`/`minimal` rejected there). The
+chat-shaped `/api/v0/chat/completions` validates the `/v1` enum. Same conceptual
+knob, two vocabularies — probe the endpoint you actually use, not the model name.
 
 Consequences worth testing rather than assuming:
 
-- `/v1` accepts `none, minimal, low, medium, high, xhigh` on some models and
-  rejects `off`/`on`. The native `/api/v1/chat` accepts `off`/`on`.
-- Graded values can collapse. On one model `medium` and `high` produced
-  byte-identical output; on gemma-4-31b all four graded levels were identical.
+- Graded values can collapse. On qwen4-35b-a3b `medium` and `high` produced
+  byte-identical output at temperature 0; on gemma-4-31b all four graded levels
+  were identical. Acceptance ≠ effect.
 - **`reasoning_effort: none` can silently disable tool calling.** On two models,
   effort `none` returned `finish=stop` with no `tool_calls` and an apology, while
   `low` and above returned proper calls. Never use a "no thinking" variant for an
