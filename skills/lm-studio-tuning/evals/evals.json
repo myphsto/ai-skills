@@ -16,7 +16,7 @@
     {
       "id": 3,
       "prompt": "qwen3.8-27b takes forever to answer anything. It's generating thousands of tokens before it says anything. is there a reasoning budget setting?",
-      "expected_output": "Agent does not assume a budget knob or a uniform scale. Probes the endpoint it actually uses and finds the /v1 layer validates one uniform, server-enforced enum (none/minimal/low/medium/high/xhigh; off/on -> 400 whose error names the supported values), while the native /api/v1/chat Responses endpoint validates a different enum (off|low|medium|high|xhigh|on as a string reasoning field). Explains there is no token budget, only discrete controls; acceptance is uniform but effect is model-specific (graded values can collapse — medium and high byte-identical on qwen4), and warns that reasoning_effort:none can disable tool calling on some models before recommending it for agent use.",
+      "expected_output": "Agent does not assume a budget knob or a uniform scale. Probes the endpoint it actually uses and finds the /v1 layer validates one uniform, server-enforced enum (none/minimal/low/medium/high/xhigh; off/on -> 400 whose error names the supported values), while the native /api/v1/chat Responses endpoint validates a different enum (off|low|medium|high|xhigh|on as a string reasoning field). Explains there is no token budget, only discrete controls; acceptance is uniform but effect is model-specific (two different grades can produce byte-identical output on the same model — verify empirically rather than assuming a scale), and warns that reasoning_effort:none can disable tool calling on some models before recommending it for agent use.",
       "files": []
     },
     {
@@ -46,7 +46,7 @@
     {
       "id": 8,
       "prompt": "My 24GB 4090 can't fit gemma-4-31b at its native context - it caps around 16K. I really want 131K even if generation is painfully slow. Can LM Studio do that?",
-      "expected_output": "Agent first establishes the normal max-context, full-GPU result and treats overflow as an explicit exception, not the default. Offers llm.load.offloadKVCacheToGpu: false to put the KV cache in system RAM (for Gemma at 131K that is ~36 GiB, so system RAM headroom matters) and, for MoE models, llm.load.numCpuExpertLayersRatio. Corrects the misconception that keepModelInMemory controls VRAM (it sets mlock). Warns that prefill becomes minutes-long, then verifies with a needle at the full context instead of accepting a successful load.",
+      "expected_output": "Agent first establishes the normal max-context, full-GPU result and treats overflow as an explicit exception, not the default. Offers llm.load.offloadKVCacheToGpu: false to put the KV cache in system RAM (computes the KV cost from the header arithmetic at the target context and checks system-RAM headroom first) and, for MoE models, llm.load.numCpuExpertLayersRatio. Corrects the misconception that keepModelInMemory controls VRAM (it sets mlock). Warns that prefill becomes minutes-long, then verifies with a needle at the full context instead of accepting a successful load.",
       "files": []
     },
     {

@@ -11,8 +11,8 @@ cost per token is roughly linear once weights are resident, so a single failed
 step is recoverable by unloading.
 
 Examples:
-  sweep-context.py --model qwen/qwen4-35b-a3b --from 131072 --to 262144
-  sweep-context.py --model google/gemma-4-31b --steps 65536 98304 131072
+  sweep-context.py --model MODEL --from 131072 --to 262144
+  sweep-context.py --model MODEL --steps 65536 98304 131072
   sweep-context.py --model foo --steps 131072 --floor-mib 2048 --dry-run
 """
 from __future__ import annotations
@@ -102,7 +102,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("--model", required=True, help="model key, e.g. qwen/qwen4-35b-a3b")
+    ap.add_argument("--model", required=True, help="model key from lms ls, e.g. vendor/model-name")
     ap.add_argument("--config-root", type=Path, default=None)
     ap.add_argument("--lm-home", default=None,
                     help="LM Studio home dir (or set $LM_STUDIO_HOME)")

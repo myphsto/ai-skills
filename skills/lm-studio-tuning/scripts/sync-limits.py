@@ -119,6 +119,10 @@ def main() -> int:
                     help="limit.output to set (default 16384)")
     ap.add_argument("--input-headroom", type=int, default=16384,
                     help="limit.input = context - this (default 16384)")
+    ap.add_argument("--add-missing", action="store_true",
+                    help="also add models that exist in LM Studio but have no "
+                         "client entry (implies --apply); without it they are "
+                         "reported only")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -166,16 +170,29 @@ def main() -> int:
     for key, have, want, status in rows:
         print(f"{key:38} {str(have):>9} {str(want) if want is not None else '-':>9}  {status}")
 
+    # Models that exist in LM Studio but were never added to the client are
+    # invisible to the loop above — an audit that iterates only client keys can
+    # report "0 mismatches" while a tuned model cannot be selected at all.
+    missing = [k for k in sorted(lms) if k not in models and lms[k] is not None]
+    if missing:
+        print(f"\n{len(missing)} model(s) in LM Studio but absent from the "
+              f"client config:", file=sys.stderr)
+        for k in missing:
+            print(f"  {k}  (lms ctx {lms[k]})", file=sys.stderr)
+        if not a.add_missing:
+            print("  add them with --apply --add-missing", file=sys.stderr)
+
     if unset:
         print(f"\n{len(unset)} model(s) have no explicit LMS contextLength — "
               f"they inherit LM Studio's internal default and will drift after an "
               f"update. Pin them with sweep-context.py.", file=sys.stderr)
 
-    if not mismatches:
+    if not mismatches and not (missing and a.add_missing):
         print(f"\n{len(rows) - len(unset)} pinned models in sync, 0 mismatches.")
         return 0
 
-    print(f"\n{len(mismatches)} mismatch(es): {', '.join(mismatches)}", file=sys.stderr)
+    if mismatches:
+        print(f"\n{len(mismatches)} mismatch(es): {', '.join(mismatches)}", file=sys.stderr)
     if not (a.apply or a.dry_run):
         print("re-run with --apply to fix", file=sys.stderr)
         return 1
@@ -185,14 +202,17 @@ def main() -> int:
         return 0
 
     shutil.copy2(client, client.with_suffix(client.suffix + ".pre-sync"))
-    for key in mismatches:
+    targets = list(mismatches)
+    if a.add_missing:
+        targets += missing
+    for key in targets:
         want = lms[key]
-        models[key].setdefault("limit", {})
+        models.setdefault(key, {}).setdefault("limit", {})
         models[key]["limit"]["context"] = want
         models[key]["limit"]["input"] = max(0, want - a.input_headroom)
         models[key]["limit"]["output"] = a.output
     client.write_text(json.dumps(cfg, indent=2) + "\n")
-    print(f"updated {len(mismatches)} model(s); backup at "
+    print(f"updated {len(targets)} model(s); backup at "
           f"{client.with_suffix(client.suffix + '.pre-sync')}")
     return 0
 

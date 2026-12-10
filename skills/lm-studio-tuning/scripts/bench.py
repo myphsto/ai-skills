@@ -16,7 +16,7 @@ whole `--max-tokens` budget was consumed by reasoning (empty content): that
 result is indeterminate, not a recall failure — raise `--max-tokens` and retry.
 
 Examples:
-  bench.py --model qwen/qwen4-35b-a3b --prompt-file prompt-131k.txt
+  bench.py --model MODEL --prompt-file prompt-131k.txt
   bench.py --base http://host:1234 --model foo --prompt-file p.txt --max-tokens 512
 """
 from __future__ import annotations

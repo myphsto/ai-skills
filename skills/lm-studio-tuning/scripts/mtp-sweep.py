@@ -18,9 +18,9 @@ It reads MTP capability from LM Studio's GGUF metadata cache, so it will not
 pretend a headless model supports speculation.
 
 Examples:
-  mtp-sweep.py --model qwen/qwen4-35b-a3b
-  mtp-sweep.py --model qwen/qwen4-35b-a3b --n-max 1 2 3 --floor-mib 2048
-  mtp-sweep.py --model qwen/qwen4-35b-a3b --check-only
+  mtp-sweep.py --model MODEL
+  mtp-sweep.py --model MODEL --n-max 1 2 3 --floor-mib 2048
+  mtp-sweep.py --model MODEL --check-only
 """
 from __future__ import annotations
 

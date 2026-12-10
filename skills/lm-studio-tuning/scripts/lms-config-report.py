@@ -19,7 +19,7 @@ Output is JSON on stdout so it composes with jq; diagnostics go to stderr.
 Examples:
   lms-config-report.py --list
   lms-config-report.py --json
-  lms-config-report.py --model qwen/qwen4-35b-a3b
+  lms-config-report.py --model MODEL
 """
 from __future__ import annotations
 
@@ -113,7 +113,8 @@ def summarize(key: str, cfg: dict, native_max: int | None) -> dict:
         if not kv.get("checked"):
             notes.append(f"KV quant present but UNCHECKED ({kv.get('value')})")
         else:
-            notes.append(f"KV quant {kv.get('value')} (active)")
+            notes.append(f"KV quant {kv.get('value')} (configured in file; "
+                         f"not verified against a load)")
     if f.get(KEY_TEMPLATE):
         notes.append("custom prompt template pinned")
     if f.get(KEY_MTP_DRAFT):

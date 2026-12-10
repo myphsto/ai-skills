@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux, macOS, or WSL2 with LM Studio installed; Python 3.11+ stdlib only; NVIDIA/AMD GPU tooling optional"
 metadata:
   author: jcaven
-  version: "1.2"
+  version: "1.3"
 ---
 
 # LM Studio
@@ -79,10 +79,13 @@ several steps. Rules that keep the machine usable:
 - Sweeps restore the config on exit by default; `--keep` retains the last swept
   value. Loads use a 60s idle TTL, so the GPU frees itself shortly after.
 
+Every command below takes `MODEL`, a model key from `lms ls` on *this* machine.
+The skill never assumes a particular model is installed.
+
 ### 1. Find the context ceiling
 
 ```bash
-scripts/sweep-context.py --model qwen/qwen4-35b-a3b --from 131072 --to 393216
+scripts/sweep-context.py --model MODEL --from 131072 --to 393216
 ```
 
 Ascending order, one context at a time, aborting when free VRAM drops below
@@ -95,9 +98,20 @@ that kills the waiting client when free VRAM drops (the server-side load keeps
 running — the targeted unload is what frees it), and `--max-steps` as a hard cap.
 
 Marginal KV cost per token is roughly linear once weights are resident, so the
-last successful step is usually within one step of the ceiling. The config is
-restored to its original value on exit (including failure and Ctrl-C); pass
-`--keep` to retain the swept value.
+last successful step is usually within one step of the ceiling. But a sweep whose
+top step still has gigabytes free has found a *range* limit, not a ceiling —
+extend `--to` until a step fails or trips the floor before calling it done.
+
+A brand-new model has no config file yet, and the sweep stops with `no config at
+…`. Create the minimal file, then let the sweep write the context:
+
+```json
+{"preset": "", "operation": {"fields": []}, "load": {"fields": []}}
+```
+
+The config is restored to its original value on exit (including failure and
+Ctrl-C); pass `--keep` to retain the swept value. See
+[references/lms-internals.md](references/lms-internals.md#config-file-shape).
 
 ### 1b. Tune MTP alongside context
 
@@ -106,7 +120,7 @@ the context window, so n-max tuning moves the ceiling you can afford. Sweep them
 together, context inner:
 
 ```bash
-scripts/mtp-sweep.py --model qwen/qwen4-35b-a3b --n-max 1 2 3
+scripts/mtp-sweep.py --model MODEL --n-max 1 2 3
 ```
 
 It reads MTP capability from the GGUF metadata cache first (`--check-only` to
@@ -120,7 +134,7 @@ which is exactly the value that changes after an update. Write the number
 explicitly even when it equals the default:
 
 ```bash
-scripts/sweep-context.py --model meta/muse-glimmer --steps 131072
+scripts/sweep-context.py --model MODEL --steps 131072
 ```
 
 Pin `llm.load.llama.tryMmap: false` in the same pass. It keeps the weight file
@@ -130,9 +144,12 @@ model reports "loaded".
 ### 3. Sync the client config
 
 ```bash
-scripts/sync-limits.py --check     # report
+scripts/sync-limits.py --check     # report mismatches and models absent from the client
 scripts/sync-limits.py --apply     # write, with a .pre-sync backup
 ```
+
+A model tuned in LM Studio but never added to the client is invisible to a
+mismatch-only check. `--add-missing` adds those entries too (implies `--apply`).
 
 LM Studio is the source of truth. A client that believes it has more context than
 the server serves truncates silently, and the failure looks like the model
@@ -142,11 +159,17 @@ forgetting things rather than like a config error.
 
 ```bash
 scripts/make-prompt.py --tokens 131072 --depth 0.55 --out /tmp/prompt-131k.txt
-scripts/bench.py --model qwen/qwen4-35b-a3b --prompt-file /tmp/prompt-131k.txt
+scripts/bench.py --model MODEL --prompt-file /tmp/prompt-131k.txt
 ```
 
 Test needle recall at more than one depth — recall failure is depth-dependent, so
 "found it at 50%" is a weaker claim than "found it at 2%, 50%, and 90%."
+
+`make-prompt.py` sizes prose by a chars/token ratio (default 3.9), and that ratio
+is tokenizer-specific — a filler that tokenizes at 5.0 chars/token turns
+`--tokens 131072` into a ~93K-token test. Read `prompt_tokens` back from
+`bench.py` and re-run with `--chars-per-token` until the prompt is at the context
+you mean to test; otherwise you under-test and call it a pass.
 
 `bench.py` defaults to `http://127.0.0.1:1234`, which is correct when the agent
 runs on the same machine as LM Studio. From WSL2 or another host, confirm the
@@ -175,11 +198,11 @@ not proof that long-context recall works.
 
 **The ceiling is server truth, not file truth.** GGUF headers give you
 `n_layer`/`n_head`/`n_embd`, but LMS rounds context up, reserves KV, and may
-quantize it — header math overestimated inkling-2-mini's ceiling (131K+ computed,
-64K accepted). The sweep measures what the server will actually honor; that is
-the only ground truth. Want a model's *nominal* context to pick a sweep starting
-point? Curl the model card (HF API) — that is fine. Parsing the GGUF binary is
-not: it answers a question nobody can act on.
+quantize it. Header math can miss in either direction, so never let it cap a
+sweep or set a ceiling. The sweep measures what the server will actually honor;
+that is the only ground truth. Want a model's *nominal* context to pick a sweep
+starting point? Curl the model card (HF API) — that is fine. Parsing the GGUF
+binary is not: it answers a question nobody can act on.
 
 **`--parallel N` does not divide the context.** Slots share one KV buffer; a
 parallel-4 load still reports `n_ctx_slot = 262144`. See
@@ -221,10 +244,10 @@ effort calls tools correctly. Test tool calls before using a "fast" variant in a
 agent.
 
 **A thinking template on a non-thinking model answers with nothing.** Some
-families are non-thinking only (Qwen3-Coder: the official template has no
-thinking block, and `enable_thinking` does not exist). A chat template that
-opens an assistant thinking block before the answer (a Qwen3 *thinking*
-variant pasted into `llm.load.promptTemplate`)
+families are non-thinking only: the official template has no thinking block,
+and `enable_thinking`-style kwargs do not exist. A chat template that opens an
+assistant thinking block before the answer (a *thinking* variant of another
+family's template pasted into `llm.load.promptTemplate`)
 makes such a model emit a single EOS token and return empty content with
 `finish_reason: stop`, on *every* prompt, short or long. The weights are fine:
 raw `/v1/completions` still generates text, only the chat path is dead. Diagnose

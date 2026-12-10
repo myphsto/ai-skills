@@ -143,17 +143,11 @@ loads as `n_ctx_slot = 45056`.
 footprint. Quantized KV requires flash attention to be enabled; if FA is off the
 quant field may be inert.
 
-Measured marginal cost, q8_0 KV, flash attention on:
-
-| Model | bytes/token | notes |
-|---|---:|---|
-| MoE 35B-A3B (40–41 layers) | ~21 KiB | 131072 ≈ 2.7 GiB |
-| Gemma-4-31B (60 layers, mixed KV heads) | ~293 KiB | 131072 ≈ 36.6 GiB — GPU-resident KV caps it near 16K |
-
-Rough rule: KV bytes/token ≈ `2 × Σ_layers(kv_heads × head_dim) × bytes_per_element`.
-`numKeyValueHeads` is sometimes a **per-layer array** (Gemma-4 alternates 16 and
-4), so a single `kv_heads` value undercounts badly. Read the metadata cache
-before trusting a context number.
+KV bytes/token ≈ `2 × Σ_layers(kv_heads × head_dim) × bytes_per_element`. This is
+only a sanity check on the sweep — do not use it to pick a ceiling. `numKeyValueHeads`
+is sometimes a **per-layer array** (models with alternating local/global
+attention), so a single scalar undercounts badly; read the metadata cache before
+believing any hand-computed number.
 
 ## Offload and mmap
 
@@ -166,9 +160,8 @@ can appear "loaded" while pages are still faulting in from disk, which shows up
 as terrible prefill on the first request after load.
 
 Both together are the difference between "mostly on GPU" and "actually all on
-GPU". A model whose config only had `tryMmap: false` was measured at 2.6 GB
-spare and 4,163 tok/s prefill on a 223K prompt after `offloadRatio: 1` was
-added.
+GPU". Check the result by measuring, not by reading the config: free VRAM at the
+tuned context, and prefill on a long prompt after the load settles.
 
 Audit `tryMmap` rather than assuming it: `true` or absent lets the weight file
 stay mmap'd, and the first request then pays page-fault cost while the model
@@ -184,17 +177,17 @@ wants that trade.
 | Key | CLI | Effect |
 |---|---|---|
 | `llm.load.offloadKVCacheToGpu: false` | `--no-kv-offload` | KV cache in system RAM; weights stay on GPU |
-| `llm.load.numCpuExpertLayersRatio: 0.05` | `--n-cpu-moe 2` (41 layers) | that fraction of expert layers on CPU; MoE only |
+| `llm.load.offloadKVCacheToGpu: true` | (default) | KV cache on GPU; pin it if you want the choice explicit |
+| `llm.load.numCpuExpertLayersRatio: 0.05` | `--n-cpu-moe <N>` | that fraction of expert layers on CPU; MoE only |
 | `llm.load.llama.keepModelInMemory` | `--mlock` | locks the model in RAM; unrelated to VRAM placement |
 
-Measured on a 24 GB card, q8_0 KV, 131072 context: Gemma-4-31B with KV in RAM
-held 1.7 GB VRAM free at ~195 s prefill; Qwen3.5-35B-A3B 1.3 GB / ~79 s; Qwen4
-with KV in RAM plus 2 expert layers 1.8 GB / ~70 s. All three answered a 131K
-needle at 50% depth.
+How much context this buys depends on the model's plus system-RAM headroom, so
+measure it: load at the target context and watch VRAM *and* system RAM, then run
+a needle at the full context. A successful load is not proof that long-context
+recall works at that depth.
 
-With `--no-kv-offload` the engine reports `--flash-attn auto` rather than `on`.
-Quantized KV still works — do not read "auto" as disabled. Watch system RAM
-during the load, not only VRAM: the overflow lands there.
+With `--no-kv-offload` the engine may report `--flash-attn auto` rather than `on`.
+Quantized KV still works — do not read "auto" as disabled.
 
 ## Speculative decoding / MTP
 
@@ -210,57 +203,42 @@ jq '.json.map | from_entries | to_entries[] | select(.key|test("model")) | .valu
 `lms load --speculative-draft-mtp` then fails with "requires a GGUF model with a
 bundled supported MTP head."
 
-n-max is not monotonic. On a 35B-A3B MoE, n-max 2 beat both n-max 1 and n-max 3
-by 12–25%. The gain grows with context:
+n-max is not monotonic: adjacent values can differ by double digits, and the best
+value is not predictable from the model size or architecture. Sweep `1 2 3` per
+model, at the context you intend to use.
 
-| prompt tokens | no MTP | MTP n-max 2 | gain |
-|---:|---:|---:|---:|
-| 122K | 113.1 | 145.7 | 1.29× |
-| 200K | 84.3 | 118.7 | 1.41× |
-| 300K | 66.7 | 106.8 | 1.60× |
-
-MTP draft KV scales with context, so it costs more VRAM at long context (~2.1 GB
-at 327680 versus ~1.1 GB at 131072).
+MTP draft KV scales with context, so a larger draft budget costs VRAM at long
+context. Tune context and n-max together and re-check the ceiling with MTP on —
+the draft cache is part of the budget.
 
 ## Reasoning control is model-specific
 
-There is no portable "turn thinking down" knob. Three different mechanisms
-appeared across models on one machine:
+There is no portable "turn thinking down" knob. Mechanisms seen in chat
+templates include a binary flag, a graded effort variable, and the
+OpenAI-standard field; a given model may implement one, several, or none.
 
-| Mechanism | Example | How to control |
-|---|---|---|
-| Binary template variable | gemma-4 `enableThinking` | `setJinjaVariable`, no budget |
-| Graded effort in the template | qwen3.8-27b `reasoningEffort` | template raises on unknown values |
-| OpenAI-standard field | `/v1` `reasoning_effort` | server maps it, sometimes lossily |
-
-At the `/v1` layer the accepted set is **uniform and server-validated** — the
-400 error names it: `none, minimal, low, medium, high, xhigh`; `off`/`on` are
-rejected. Verified by probe across seven models on two installs (LM Studio
-0.4.30+). What varies per model is not
-acceptance but *effect*: templates may collapse graded values or map them onto
-a binary flag.
-
-The native Responses endpoint (`/api/v1/chat`) validates a **different** enum:
-`reasoning` is a string field accepting `off | low | medium | high | xhigh | on`
-(`off` → zero reasoning tokens; `none`/`minimal` rejected there). The
-chat-shaped `/api/v0/chat/completions` validates the `/v1` enum. Same conceptual
-knob, two vocabularies — probe the endpoint you actually use, not the model name.
+At the `/v1` layer the accepted set is **uniform and server-validated** — a 400
+error names it. What varies per model is not acceptance but *effect*: templates
+may collapse graded values or map them onto a binary flag. The native Responses
+endpoint (`/api/v1/chat`) and the chat-shaped `/api/v0/chat/completions`
+validate different vocabularies for the same knob, so probe the endpoint you
+actually use, not the model name. Do not hardcode an enum from a doc or an older
+build; read the 400, or send the value and check the response.
 
 Consequences worth testing rather than assuming:
 
-- Graded values can collapse. On qwen4-35b-a3b `medium` and `high` produced
-  byte-identical output at temperature 0; on gemma-4-31b all four graded levels
-  were identical. Acceptance ≠ effect.
-- **`reasoning_effort: none` can silently disable tool calling.** On two models,
-  effort `none` returned `finish=stop` with no `tool_calls` and an apology, while
-  `low` and above returned proper calls. Never use a "no thinking" variant for an
-  agentic session without testing tool calls first.
+- Graded values can collapse: two adjacent levels may produce byte-identical
+  output at temperature 0. Acceptance ≠ effect.
+- **`reasoning_effort: none` can silently disable tool calling.** It can return
+  `finish=stop` with no `tool_calls` and an apology while `low` and above return
+  proper calls. Never use a "no thinking" variant for an agentic session without
+  testing tool calls first.
 
 The template is the ground truth for what a model will actually do. Read it:
 
 ```bash
 jq -r '.json.map | from_entries | to_entries[]
-       | select(.key|test("gemma-4-31";"i"))
+       | select(.key|test("MODEL-NAME";"i"))
        | .value.metadata.chatTemplate' ~/.lmstudio/.internal/gguf-metadata-cache.json
 ```
 
@@ -282,3 +260,10 @@ The log shows `n_ctx_slot` and timings but **not** the `llama-server` argv. For
 flags (`--parallel`, `--no-kv-offload`, `--flash-attn`), read the process:
 `Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'"` on WSL2,
 `ps -o args=` on native Linux.
+
+For a structured check, `GET /api/v1/models` reports per-instance
+`context_length`, `parallel`, `flash_attention`, and `offload_kv_cache_to_gpu`
+for a loaded model; `/api/v0/models` carries the static view. It does not expose
+the KV quantization type, so confirm q8_0 indirectly: the marginal cost per token
+between two context steps should be about half of f16, and a `q8_0`-labelled
+config that costs f16-sized KV did not take effect.
