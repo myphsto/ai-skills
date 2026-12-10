@@ -19,7 +19,6 @@ import sys
 
 DEFAULT_NEEDLE = "The vault passphrase for this document is MAGENTA-ORCHID-4417."
 DEFAULT_QUESTION = "What is the vault passphrase? Reply with the passphrase only."
-NEEDLE_TOKEN = "MAGENTA-ORCHID-4417"
 
 FILLER = [
     "The maintenance crew logs every inspection in the shared binder near the loading bay.",
@@ -45,7 +44,14 @@ FILLER = [
 ]
 
 
-def build(chars: int, depth: float, seed: int, needle: str) -> str:
+def distinctive(needle: str) -> str:
+    """The needle's answer token: its longest word, edge punctuation stripped."""
+    words = [w.strip(".,;:!?'\"()[]") for w in needle.split()]
+    return max(words, key=len) if words else ""
+
+
+def build(chars: int, depth: float, seed: int, needle: str,
+          question: str) -> str:
     rng = random.Random(seed)
     body: list[str] = []
     size = 0
@@ -63,7 +69,7 @@ def build(chars: int, depth: float, seed: int, needle: str) -> str:
         "question at the end.\n\n<document>\n"
         + "\n".join(body)
         + "\n</document>\n\nQuestion: "
-        + needle.split(" is ")[-1].rstrip(".")
+        + question
         + "\n"
     )
 
@@ -80,6 +86,8 @@ def main() -> int:
                     help="needle position, 0.0-1.0 (default 0.55)")
     ap.add_argument("--seed", type=int, default=4417)
     ap.add_argument("--needle", default=DEFAULT_NEEDLE)
+    ap.add_argument("--question", default=DEFAULT_QUESTION,
+                    help="question asked at the end (default: %(default)s)")
     ap.add_argument("--out", default="prompt.txt")
     a = ap.parse_args()
 
@@ -87,13 +95,30 @@ def main() -> int:
         print("error: --depth must be between 0 and 1", file=sys.stderr)
         return 2
 
-    text = build(int(a.tokens * a.chars_per_token), a.depth, a.seed, a.needle)
+    # A needle run where the question states the answer measures nothing: the
+    # model can parrot the last line without reading the haystack.
+    token = distinctive(a.needle)
+    if token and token in a.question:
+        print(f"error: the question contains the needle's answer token "
+              f"{token!r}. A run whose question states the answer proves "
+              f"nothing — pick a different --question or --needle.",
+              file=sys.stderr)
+        return 2
+
+    text = build(int(a.tokens * a.chars_per_token), a.depth, a.seed,
+                 a.needle, a.question)
+    if token and text.count(token) != a.needle.count(token):
+        print(f"error: {token!r} appears {text.count(token)}x in the prompt "
+              f"but {a.needle.count(token)}x in the needle — the filler or "
+              f"question is contaminating the test.", file=sys.stderr)
+        return 2
     with open(a.out, "w") as f:
         f.write(text)
     print(f"{a.out}: {len(text):,} chars "
           f"(~{len(text) / a.chars_per_token:,.0f} est. tokens) "
           f"needle@{a.depth:.0%}")
     print(f"  needle: {a.needle}")
+    print(f"  question: {a.question}")
     return 0
 
 

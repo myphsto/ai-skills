@@ -11,6 +11,10 @@ report something absurdly high. Prefer the server's own timing log (LM Studio
 writes `print_timing` lines to its server log) for those models. This script
 prints a warning when it detects that case.
 
+`needle_ok` is a boolean when the model produced content, or null when the
+whole `--max-tokens` budget was consumed by reasoning (empty content): that
+result is indeterminate, not a recall failure — raise `--max-tokens` and retry.
+
 Examples:
   bench.py --model qwen/qwen4-35b-a3b --prompt-file prompt-131k.txt
   bench.py --base http://host:1234 --model foo --prompt-file p.txt --max-tokens 512
@@ -39,6 +43,7 @@ def stream(base: str, payload: dict, timeout: int) -> dict:
     chunks = 0
     text, reasoning = [], []
     usage = {}
+    finish_reason = None
     with urllib.request.urlopen(req, timeout=timeout) as r:
         for raw in r:
             line = raw.decode("utf-8", "replace").strip()
@@ -54,6 +59,8 @@ def stream(base: str, payload: dict, timeout: int) -> dict:
             if obj.get("usage"):
                 usage = obj["usage"]
             for ch in obj.get("choices") or []:
+                if ch.get("finish_reason"):
+                    finish_reason = ch["finish_reason"]
                 delta = ch.get("delta") or {}
                 if delta.get("reasoning_content"):
                     reasoning.append(delta["reasoning_content"])
@@ -66,7 +73,7 @@ def stream(base: str, payload: dict, timeout: int) -> dict:
     total = time.perf_counter() - t0
     return {"total": total, "ttft": ttft, "chunks": chunks,
             "text": "".join(text), "reasoning_chars": len("".join(reasoning)),
-            "usage": usage}
+            "usage": usage, "finish_reason": finish_reason}
 
 
 def main() -> int:
@@ -85,6 +92,9 @@ def main() -> int:
                          "for very long prompts)")
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--label", default="")
+    ap.add_argument("--needle", default=NEEDLE,
+                    help="token to look for in the answer (default: "
+                         + NEEDLE + ")")
     ap.add_argument("--json", action="store_true", help="emit JSON only")
     a = ap.parse_args()
 
@@ -124,13 +134,29 @@ def main() -> int:
     decode_tps = ((gen - 1) / (total - ttft)
                   if ttft and total > ttft and gen > 1 else 0.0)
 
+    reasoning_chars = res["reasoning_chars"]
+    # Tri-state needle result: null means indeterminate — the model never
+    # produced content because the whole --max-tokens budget went to reasoning.
+    # That is not a recall failure; raise --max-tokens and retry.
+    if not answer and reasoning_chars > 0:
+        needle_ok = None
+    else:
+        needle_ok = a.needle in answer
+    # Any reasoning before the first content token inflates the TTFT-based
+    # decode rate (reasoning tokens count in the numerator but their generation
+    # time sits before ttft and so is excluded from the denominator). The figure
+    # is only trustworthy when the model produced no reasoning at all.
+    decode_reliable = reasoning_chars == 0
+
     out = {"label": a.label, "model": a.model,
            "prompt_tokens": prefill, "gen_tokens": gen,
            "ttft_s": round(ttft or 0, 3), "total_s": round(total, 3),
            "prefill_tps": round(prefill / ttft, 1) if ttft else 0.0,
            "decode_tps": round(decode_tps, 1),
-           "reasoning_chars": res["reasoning_chars"],
-           "needle_ok": NEEDLE in (answer + " "),
+           "decode_tps_reliable": decode_reliable,
+           "reasoning_chars": reasoning_chars,
+           "finish_reason": res["finish_reason"],
+           "needle_ok": needle_ok,
            "answer": answer.strip()[:200]}
 
     if a.json:
@@ -138,8 +164,14 @@ def main() -> int:
         return 0
 
     print(json.dumps(out, indent=2))
-    if out["reasoning_chars"] > 500:
-        print(f"\nWARNING: {out['reasoning_chars']} reasoning chars were generated "
+    if needle_ok is None:
+        print(f"\nNOTE: {reasoning_chars} reasoning chars consumed the whole "
+              f"--max-tokens budget before any content token, so needle_ok is "
+              f"null (indeterminate), not a recall failure — raise "
+              f"--max-tokens and retry.",
+              file=sys.stderr)
+    if reasoning_chars > 500:
+        print(f"\nWARNING: {reasoning_chars} reasoning chars were generated "
               f"before the first content token.\n         decode_tps above measures "
               f"the answer, not the model. Use the server's own timing log.",
               file=sys.stderr)

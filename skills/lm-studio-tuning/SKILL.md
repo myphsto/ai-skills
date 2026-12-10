@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux, macOS, or WSL2 with LM Studio installed; Python 3.11+ stdlib only; NVIDIA/AMD GPU tooling optional"
 metadata:
   author: jcaven
-  version: "1.0"
+  version: "1.1"
 ---
 
 # LM Studio
@@ -166,11 +166,44 @@ path, not the config. Use explicit `lms load --parallel 1` when you need 1.
 **Client-side decode timing is wrong for always-thinking models.** Reasoning
 tokens are generated before the first content token, so a TTFT-based decoderate
 measures the answer, not the model. Use the server's own `print_timing` lines.
+`bench.py` flags this case with `decode_tps_reliable: false` whenever the model
+generated any reasoning before the first content token (`reasoning_chars > 0`)
+— even a handful of reasoning chars is enough to inflate the client-side
+number, so the server's own `print_timing` log is the trustworthy source.
+
+**A small `--max-tokens` makes an always-thinking model look like it failed
+recall.** If the whole budget goes to reasoning, the model returns no content
+and a needle check reads as a miss. `bench.py` reports that as `needle_ok:
+null` (indeterminate), not `false`, and says to raise `--max-tokens`. Before
+trusting any `needle_ok`, confirm `finish_reason` is `stop`, not `length`, and
+that `reasoning_chars` is small.
+
+**The question must not state the answer.** A needle prompt whose question says
+"the passphrase is X" lets the model answer from the question, not from the
+haystack — a perfect recall that proves nothing about long context. Keep the
+question answer-agnostic ("What is the vault passphrase?") so the answer can
+only come from the haystack. `make-prompt.py` rejects a question that contains
+the needle's distinctive token, and a prompt where that token appears more than
+once.
 
 **Thinking-off can disable tool calling.** On some models `reasoning_effort:
 none` returns `finish=stop` with no `tool_calls` and an apology, while any graded
 effort calls tools correctly. Test tool calls before using a "fast" variant in an
 agent.
+
+**A thinking template on a non-thinking model answers with nothing.** Some
+families are non-thinking only (Qwen3-Coder: the official template has no
+thinking block, and `enable_thinking` does not exist). A chat template that
+opens an assistant thinking block before the answer (a Qwen3 *thinking*
+variant pasted into `llm.load.promptTemplate`)
+makes such a model emit a single EOS token and return empty content with
+`finish_reason: stop`, on *every* prompt, short or long. The weights are fine:
+raw `/v1/completions` still generates text, only the chat path is dead. Diagnose
+by removing `llm.load.promptTemplate` from the per-model JSON (back it up first),
+unloading/reloading, and retesting a two-line prompt against the built-in
+template. Note `chat_template_kwargs` is not a fix: some LM Studio builds drop
+it silently — if `prompt_tokens` is identical with and without it, the kwarg
+never reached the template.
 
 **Unknown config keys are dropped, not rejected.** If a setting does nothing,
 diff your edited file against one you did not edit and copy the exact key name.
