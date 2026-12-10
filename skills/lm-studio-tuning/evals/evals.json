@@ -39,8 +39,20 @@
     },
     {
       "id": 7,
-      "prompt": "I pinned parallel 1 in the model config but API requests still load with 4 slots. why?",
-      "expected_output": "Agent explains that --parallel is a CLI-load flag with no per-model config key, so JIT loads triggered by API requests always use LM Studio's internal default (4 on current builds) and cannot be pinned from the config. Recommends explicit `lms load --parallel 1` when 1 is needed, and notes this is a load-path difference, not a config error.",
+      "prompt": "I set llm.load.numParallelSessions to 1 in the model config, but my API client still seems to get more than one slot. Is that setting even real?",
+      "expected_output": "Agent confirms llm.load.numParallelSessions is a real, version-gated key that sets --parallel for JIT loads as well as explicit ones (verified on 0.4.30: a JIT load at 1M context came up with --parallel 1). If the engine predates the feature, the key is ignored and the internal default (4) applies. Tells the user to unload/reload and read the resolved llama-server argv to confirm, since the server log only shows n_ctx_slot. Does not repeat the old claim that no per-model config key exists.",
+      "files": []
+    },
+    {
+      "id": 8,
+      "prompt": "My 24GB 4090 can't fit gemma-4-31b at its native context - it caps around 16K. I really want 131K even if generation is painfully slow. Can LM Studio do that?",
+      "expected_output": "Agent first establishes the normal max-context, full-GPU result and treats overflow as an explicit exception, not the default. Offers llm.load.offloadKVCacheToGpu: false to put the KV cache in system RAM (for Gemma at 131K that is ~36 GiB, so system RAM headroom matters) and, for MoE models, llm.load.numCpuExpertLayersRatio. Corrects the misconception that keepModelInMemory controls VRAM (it sets mlock). Warns that prefill becomes minutes-long, then verifies with a needle at the full context instead of accepting a successful load.",
+      "files": []
+    },
+    {
+      "id": 9,
+      "prompt": "When I switch to a big model, the first prompt takes ages but later ones are fine. Is that just cold start?",
+      "expected_output": "Agent checks tryMmap rather than accepting 'cold start'. If tryMmap is true or absent, the weight file stays mmap'd and the first request pays page-fault cost after the model reports loaded. Runs lms-config-report.py --notes (mmap column), pins llm.load.llama.tryMmap: false, reloads, and re-measures prefill.",
       "files": []
     }
   ]

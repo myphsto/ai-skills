@@ -12,6 +12,7 @@ way the field name suggests, or when a value you wrote is being ignored.
 - [Context: what the number really controls](#context-what-the-number-really-controls)
 - [KV cache quantization](#kv-cache-quantization)
 - [Offload and mmap](#offload-and-mmap)
+- [Overflow beyond VRAM](#overflow-beyond-vram)
 - [Speculative decoding / MTP](#speculative-decoding--mtp)
 - [Reasoning control is model-specific](#reasoning-control-is-model-specific)
 - [Reading the server log](#reading-the-server-log)
@@ -67,12 +68,16 @@ Real, verified keys:
 | Key | Effect |
 |---|---|
 | `llm.load.contextLength` | context window for every load |
+| `llm.load.numParallelSessions` | `--parallel` for every load, JIT included (version-gated) |
 | `llm.load.llama.tryMmap` | `false` keeps weights off the mmap path |
 | `llm.load.llama.flashAttention` | enables FA |
 | `llm.load.llama.evalBatchSize` | prefill batch size |
 | `llm.load.llama.kCacheQuantizationType` | `{checked, value}` K-cache quant |
 | `llm.load.llama.vCacheQuantizationType` | `{checked, value}` V-cache quant |
 | `llm.load.llama.acceleration.offloadRatio` | `1` = full GPU |
+| `llm.load.offloadKVCacheToGpu` | `false` = KV cache in system RAM (`--no-kv-offload`) |
+| `llm.load.numCpuExpertLayersRatio` | fraction of MoE expert layers on CPU (`--n-cpu-moe`); version-gated |
+| `llm.load.llama.keepModelInMemory` | `mlock` (RAM residency); not a VRAM control |
 | `llm.load.promptTemplate` | `{type:"jinja", jinjaPromptTemplate:{template, stopStrings}}` |
 | `llm.load.speculativeDecoding.draftMtp` | MTP self-speculation |
 | `llm.load.speculativeDecoding.draftMaxTokens` | MTP n-max |
@@ -114,23 +119,20 @@ A parallel-4 load still reports `n_ctx_slot = 262144`. Slots share one KV buffer
 
 Parallelism still costs throughput in practice — one A/B measured 184 tok/s at
 `--parallel 1` versus 128 tok/s on a JIT (parallel-4) load — but the cause is
-unconfirmed and may be the JIT load not applying q8_0 KV. Keep `--parallel 1`
+unconfirmed and may be the JIT load not applying q8_0 KV. Keep `parallel 1`
 for benchmarking so the numbers are comparable.
 
-**`--parallel` is a CLI-load flag only — there is no config key for it.** The
-per-model JSON (`user-concrete-model-default-config/`) has no `parallel` field,
-and a grep of the whole `.lmstudio` tree finds no user-settable one. So a **JIT
-load** (triggered by an API request) always uses LM Studio's internal default —
-`parallel 4` on current builds — and you cannot pin it from the config. The only
-ways to control it:
+`llm.load.numParallelSessions` sets `--parallel` for **every** load, including
+JIT loads triggered by an API request. Verified on LM Studio 0.4.30 /
+llama.cpp 2.86.1: a value of `1` produced `--parallel 1` on a JIT load at 1M
+context. The key is version-gated — older engines ignore it and use the
+internal default (`parallel 4` on current builds). It is not written to the
+per-model JSON unless someone sets it, so absence does not mean "unsupported".
 
-- pass `--parallel 1` explicitly on `lms load` (what the sweep scripts do), or
-- accept the JIT default and account for it.
-
-This matters because the JIT parallel-4 load is what a client hitting the API
-gets, even after you have tuned the config. If a model "exceeds context" only
-under the client but not under `lms load --parallel 1`, suspect the load path,
-not the config.
+The server log gives `n_ctx_slot`; the `llama-server` argv is not logged. When a
+client-only difference looks like a load-path problem, read the argv from the
+process (`Get-CimInstance Win32_Process` on WSL2, `ps -o args=` on native Linux)
+and compare `--parallel`.
 
 LMS rounds the configured context up to a multiple it likes: a config of 45000
 loads as `n_ctx_slot = 45056`.
@@ -141,15 +143,17 @@ loads as `n_ctx_slot = 45056`.
 footprint. Quantized KV requires flash attention to be enabled; if FA is off the
 quant field may be inert.
 
-Measured marginal cost on a 5090 (32 GB), q8_0 KV, flash attention on:
+Measured marginal cost, q8_0 KV, flash attention on:
 
 | Model | bytes/token | notes |
 |---|---:|---|
-| dense 31B, 60 layers | ~56 KiB | 131072 ctx fits with ~2.6 GB spare |
-| MoE 35B-A3B | ~28 KiB | 327680 ctx fits, ~1.0 GB spare with MTP |
+| MoE 35B-A3B (40–41 layers) | ~21 KiB | 131072 ≈ 2.7 GiB |
+| Gemma-4-31B (60 layers, mixed KV heads) | ~293 KiB | 131072 ≈ 36.6 GiB — GPU-resident KV caps it near 16K |
 
-Rough rule: KV bytes/token ≈ `2 × layers × kv_heads × head_dim × bytes_per_element`.
-Compute it from the GGUF metadata cache before trusting a context number.
+Rough rule: KV bytes/token ≈ `2 × Σ_layers(kv_heads × head_dim) × bytes_per_element`.
+`numKeyValueHeads` is sometimes a **per-layer array** (Gemma-4 alternates 16 and
+4), so a single `kv_heads` value undercounts badly. Read the metadata cache
+before trusting a context number.
 
 ## Offload and mmap
 
@@ -165,6 +169,32 @@ Both together are the difference between "mostly on GPU" and "actually all on
 GPU". A model whose config only had `tryMmap: false` was measured at 2.6 GB
 spare and 4,163 tok/s prefill on a 223K prompt after `offloadRatio: 1` was
 added.
+
+Audit `tryMmap` rather than assuming it: `true` or absent lets the weight file
+stay mmap'd, and the first request then pays page-fault cost while the model
+looks loaded. `lms-config-report.py --notes` flags it.
+
+## Overflow beyond VRAM
+
+A model can serve a context larger than the card by keeping part of its state in
+system RAM. This is an exception, not the default: it trades a large amount of
+prefill and decode speed for context, so use it only when the user explicitly
+wants that trade.
+
+| Key | CLI | Effect |
+|---|---|---|
+| `llm.load.offloadKVCacheToGpu: false` | `--no-kv-offload` | KV cache in system RAM; weights stay on GPU |
+| `llm.load.numCpuExpertLayersRatio: 0.05` | `--n-cpu-moe 2` (41 layers) | that fraction of expert layers on CPU; MoE only |
+| `llm.load.llama.keepModelInMemory` | `--mlock` | locks the model in RAM; unrelated to VRAM placement |
+
+Measured on a 24 GB card, q8_0 KV, 131072 context: Gemma-4-31B with KV in RAM
+held 1.7 GB VRAM free at ~195 s prefill; Qwen3.5-35B-A3B 1.3 GB / ~79 s; Qwen4
+with KV in RAM plus 2 expert layers 1.8 GB / ~70 s. All three answered a 131K
+needle at 50% depth.
+
+With `--no-kv-offload` the engine reports `--flash-attn auto` rather than `on`.
+Quantized KV still works — do not read "auto" as disabled. Watch system RAM
+during the load, not only VRAM: the overflow lands there.
 
 ## Speculative decoding / MTP
 
@@ -247,3 +277,8 @@ slot print_timing:        eval time = 47223.70 ms /   3101 tokens (  65.65 t/s)
 Use these for prefill and decode on always-thinking models. Client-side TTFT-based
 measurement reports nonsense there, because the reasoning tokens are generated
 before the first content token arrives.
+
+The log shows `n_ctx_slot` and timings but **not** the `llama-server` argv. For
+flags (`--parallel`, `--no-kv-offload`, `--flash-attn`), read the process:
+`Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'"` on WSL2,
+`ps -o args=` on native Linux.

@@ -14,6 +14,7 @@ Agent skills for AI development tools.
 | win11-admin | Windows 11 administration and hardening |
 | skill-creator | Guide for creating effective skills |
 | skill-installer | Install skills from GitHub repos |
+| lm-studio-tuning | Context/KV tuning and client sync for LM Studio |
 
 ## Linux sysadmin (33 skills)
 

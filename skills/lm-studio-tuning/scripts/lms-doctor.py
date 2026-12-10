@@ -50,10 +50,10 @@ def gpu_telemetry() -> list[str]:
 def topology() -> dict:
     """Where this shell sits relative to the LM Studio server.
 
-    Under WSL2 NAT the server runs on the Windows host, which is *not*
-    localhost — it is the default-gateway address of the WSL network. One
-    probe of each candidate answers the topology in a line, so nobody has
-    to go looking for the server the hard way.
+    Under WSL2 the server runs on the Windows host. Classic NAT exposes it at
+    the default-gateway address rather than localhost; mirrored networking
+    exposes it on localhost. One probe of each candidate answers the topology
+    in a line, so nobody has to go looking for the server the hard way.
     """
     distro = lmspaths.wsl_distro()
     info: dict = {"environment": f"WSL2 ({distro})" if distro else "native"}

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux, macOS, or WSL2 with LM Studio installed; Python 3.11+ stdlib only; NVIDIA/AMD GPU tooling optional"
 metadata:
   author: jcaven
-  version: "1.1"
+  version: "1.2"
 ---
 
 # LM Studio
@@ -29,8 +29,9 @@ It reports the LM Studio home it resolved, how many model configs are visible,
 whether the `lms` CLI belongs to that home, what GPU telemetry exists, and the
 **topology**: environment (native vs WSL2 + distro), the Windows-host candidate
 (WSL2 NAT gateway), and a live probe of which endpoint actually serves LM
-Studio. Under WSL2 NAT the server is on the Windows host — reachable at the
-gateway IP, *not* localhost. Trust the probe; don't go looking for the server.
+Studio. The probe tries localhost and the gateway; WSL2 mirrored networking
+serves on localhost, while classic NAT uses the gateway IP. Trust the probe;
+don't go looking for the server.
 Exit 1 means nothing was found — set `LM_STUDIO_HOME=/path/to/.lmstudio`.
 
 Discovery is the same on every platform: LM Studio keeps state in `~/.lmstudio`
@@ -46,8 +47,10 @@ scripts/lms-config-report.py --notes
 ```
 
 It reports which models inherit an implicit context, which are pinned below their
-own native max, and which KV-quant entries are present but **unchecked** (present
-but off — the most common false positive when auditing these files).
+own native max, which KV-quant entries are present but **unchecked** (present
+but off — the most common false positive when auditing these files), and whether
+`tryMmap` is pinned `false` (a `true`/absent value is a common cause of slow
+first-request tok/s).
 
 Never assume a field is active because it exists in the JSON. Confirm with a load.
 
@@ -87,6 +90,10 @@ Ascending order, one context at a time, aborting when free VRAM drops below
 — a config that loads with 300 MiB free will fail on the first long request, not
 at load time.
 
+Each step is guarded three ways: a pre-flight floor check, a mid-load watchdog
+that kills the waiting client when free VRAM drops (the server-side load keeps
+running — the targeted unload is what frees it), and `--max-steps` as a hard cap.
+
 Marginal KV cost per token is roughly linear once weights are resident, so the
 last successful step is usually within one step of the ceiling. The config is
 restored to its original value on exit (including failure and Ctrl-C); pass
@@ -116,6 +123,10 @@ explicitly even when it equals the default:
 scripts/sweep-context.py --model meta/muse-glimmer --steps 131072
 ```
 
+Pin `llm.load.llama.tryMmap: false` in the same pass. It keeps the weight file
+off the mmap path, so the first request does not pay page-fault cost after the
+model reports "loaded".
+
 ### 3. Sync the client config
 
 ```bash
@@ -140,7 +151,25 @@ Test needle recall at more than one depth — recall failure is depth-dependent,
 `bench.py` defaults to `http://127.0.0.1:1234`, which is correct when the agent
 runs on the same machine as LM Studio. From WSL2 or another host, confirm the
 server address with the user rather than assuming — set `LM_STUDIO_BASE` or pass
-`--base`.
+`--base`. For a secured server, pass `--api-key` or set `LM_STUDIO_KEY`.
+
+### 5. Only if the ceiling is low: overflow to system RAM (exception)
+
+The default result is maximum context at full-GPU offload — the fastest
+configuration. Do not trade speed for context unless the user asks for it. After
+a normal pass, if a model's measured ceiling is well below its native max and
+that matters, offer this as a separate exception:
+
+- `llm.load.offloadKVCacheToGpu: false` moves the whole KV cache to system RAM.
+  Weights stay on GPU; prefill and decode get much slower.
+- MoE models can instead move a fraction of expert layers:
+  `llm.load.numCpuExpertLayersRatio: 0.05` (maps to `--n-cpu-moe`).
+
+`llm.load.llama.keepModelInMemory` does not control VRAM; it sets `mlock` (RAM
+residency). See
+[references/lms-internals.md](references/lms-internals.md#overflow-beyond-vram),
+and verify the result with a needle at the full context — a successful load is
+not proof that long-context recall works.
 
 ## Traps that cost time
 
@@ -156,12 +185,12 @@ not: it answers a question nobody can act on.
 parallel-4 load still reports `n_ctx_slot = 262144`. See
 [references/lms-internals.md](references/lms-internals.md#context-what-the-number-really-controls).
 
-**JIT loads use `--parallel 4` and you cannot pin it from the config.** There is
-no `parallel` key in the per-model JSON; `--parallel` is a CLI-load flag only.
-So any load triggered by an API request uses LM Studio's internal default (4 on
-current builds), even after you have tuned the config. If a model behaves
-differently under a client than under `lms load --parallel 1`, suspect the load
-path, not the config. Use explicit `lms load --parallel 1` when you need 1.
+**JIT loads default to `--parallel 4`, not 1.** Pin
+`llm.load.numParallelSessions` in the per-model JSON if you need a specific
+value; it applies to JIT loads too (verified on 0.4.30). The key is
+version-gated, so older engines fall back to the internal default. If a model
+behaves differently under a client than under `lms load --parallel 1`, first
+confirm the resolved argv — the server log does not contain it.
 
 **Client-side decode timing is wrong for always-thinking models.** Reasoning
 tokens are generated before the first content token, so a TTFT-based decoderate

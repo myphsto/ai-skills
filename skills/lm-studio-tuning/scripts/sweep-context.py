@@ -62,7 +62,7 @@ def server_log_path(lm_home: str | None = None) -> Path | None:
 
 
 def tail_n_ctx(log: Path | None, before: int) -> int | None:
-    """n_ctx_slot from the newest load_model line after offset `before`."""
+    """n_ctx_slot from the newest load_model line in the tail of the log."""
     if not log or not log.is_file():
         return None
     try:
@@ -78,6 +78,24 @@ def tail_n_ctx(log: Path | None, before: int) -> int | None:
         return int(hits[-1].split("n_ctx_slot = ")[1].split(",")[0])
     except (IndexError, ValueError):
         return None
+
+
+def ps_loaded(cli: str, model: str) -> bool | None:
+    """Is the model listed by `lms ps`? None when the CLI itself crashes.
+
+    The Bun-based CLI occasionally segfaults on `ps`; treating that as "not
+    loaded" would abort a sweep whose load actually succeeded.
+    """
+    for _ in range(3):
+        r = run([cli, "ps"])
+        out = r.stdout or ""
+        if r.returncode == 0 and "Bun has crashed" not in out:
+            # match the identifier field, not a substring: a longer key
+            # containing this one would otherwise read as "loaded"
+            return any(ln.split() and ln.split()[0].split(":")[0] == model
+                       for ln in out.splitlines())
+        time.sleep(0.5)
+    return None
 
 
 def main() -> int:
@@ -178,7 +196,7 @@ def main() -> int:
                 # Pre-flight: refuse to start a load that would push the
                 # machine below the floor. Aborting before the load beats
                 # aborting after the GPU has already thrashed.
-                pre_free = lmspaths.gpu_mem()[1]
+                pre_used, pre_free = lmspaths.gpu_mem()
                 if pre_free >= 0 and pre_free < a.floor_mib:
                     print(f"\n  ABORT at {n}: {pre_free} MiB free is already "
                           f"below the {a.floor_mib} MiB floor. Free memory "
@@ -202,10 +220,13 @@ def main() -> int:
                           f"killed and model unloaded.", file=sys.stderr)
                     rc = 1
                     break
-                # match the identifier field, not a substring: a longer key
-                # containing this one would otherwise read as "loaded"
-                loaded = any(ln.split() and ln.split()[0].split(":")[0] == a.model
-                            for ln in run([lms, "ps"]).stdout.splitlines())
+                loaded = ps_loaded(lms, a.model)
+                if loaded is None:
+                    # `lms ps` crashed: infer from GPU memory rather than
+                    # failing a load that actually succeeded.
+                    used_now, _ = lmspaths.gpu_mem()
+                    loaded = (pre_used >= 0 and used_now >= 0
+                              and used_now >= pre_used + 512)
 
             used, free = lmspaths.gpu_mem()
             nctx = tail_n_ctx(log, 0) if lms else None
@@ -214,8 +235,9 @@ def main() -> int:
                   f"{used if used >= 0 else '-':>9} {free if free >= 0 else '-':>9}")
 
             if lms and not loaded:
-                tail = " ".join(r.stdout.split())[-160:]
-                print(f"\n  load failed at {n}: {tail}", file=sys.stderr)
+                print(f"\n  load failed at {n}: model not listed by `lms ps` "
+                      f"and GPU memory did not rise; check the server log.",
+                      file=sys.stderr)
                 rc = 1
                 break
 

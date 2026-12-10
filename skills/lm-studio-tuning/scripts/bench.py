@@ -32,11 +32,15 @@ import urllib.request
 NEEDLE = "MAGENTA-ORCHID-4417"
 
 
-def stream(base: str, payload: dict, timeout: int) -> dict:
+def stream(base: str, payload: dict, timeout: int,
+           api_key: str | None = None) -> dict:
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(
         base.rstrip("/") + "/v1/chat/completions",
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
+        headers=headers,
     )
     t0 = time.perf_counter()
     ttft = None
@@ -84,6 +88,9 @@ def main() -> int:
                     or "http://127.0.0.1:1234"),
                     help="server base URL (default $LM_STUDIO_BASE or "
                          "http://127.0.0.1:1234)")
+    ap.add_argument("--api-key", default=os.environ.get("LM_STUDIO_KEY"),
+                    help="bearer token for a secured server (default "
+                         "$LM_STUDIO_KEY); omit for an unsecured one")
     ap.add_argument("--model", required=True)
     ap.add_argument("--prompt-file", required=True)
     ap.add_argument("--max-tokens", type=int, default=256)
@@ -115,10 +122,14 @@ def main() -> int:
     res = None
     for i, payload in enumerate(variants):
         try:
-            res = stream(a.base, payload, a.timeout)
+            res = stream(a.base, payload, a.timeout, a.api_key)
             break
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", "replace")[:200]
+            if e.code in (401, 403):
+                print(f"error: {e.code} from {a.base} — pass --api-key or set "
+                      f"LM_STUDIO_KEY for a secured server", file=sys.stderr)
+                return 2
             print(f"[warn] thinking-suppression variant {i} rejected "
                   f"({e.code}): {body}", file=sys.stderr)
             if i == len(variants) - 1:

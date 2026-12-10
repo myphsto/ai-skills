@@ -37,6 +37,9 @@ KEY_CONTEXT = "llm.load.contextLength"
 KEY_KV = "llm.load.llama.kCacheQuantizationType"
 KEY_VKV = "llm.load.llama.vCacheQuantizationType"
 KEY_OFFLOAD = "llm.load.llama.acceleration.offloadRatio"
+KEY_KV_OFFLOAD = "llm.load.offloadKVCacheToGpu"
+KEY_EXPERT_RATIO = "llm.load.numCpuExpertLayersRatio"
+KEY_PARALLEL = "llm.load.numParallelSessions"
 KEY_FLASH = "llm.load.llama.flashAttention"
 KEY_MMAP = "llm.load.llama.tryMmap"
 KEY_BATCH = "llm.load.llama.evalBatchSize"
@@ -96,7 +99,14 @@ def summarize(key: str, cfg: dict, native_max: int | None) -> dict:
     if offload is None:
         notes.append("offloadRatio ABSENT -> LM Studio estimates layer offload")
     elif offload == 1:
-        notes.append("offloadRatio=1 (full GPU)")
+        notes.append("offloadRatio=1 (all layers on GPU; KV/expert placement separate)")
+    if f.get(KEY_KV_OFFLOAD) is False:
+        notes.append("KV cache in system RAM (--no-kv-offload): slow at long context")
+    ratio = f.get(KEY_EXPERT_RATIO)
+    if isinstance(ratio, (int, float)) and ratio > 0:
+        notes.append(f"MoE expert layers on CPU ratio={ratio:g} (--n-cpu-moe)")
+    if f.get(KEY_PARALLEL) is not None:
+        notes.append(f"parallel sessions pinned to {f.get(KEY_PARALLEL)}")
     if kv is None:
         notes.append("no KV quantization set")
     elif isinstance(kv, dict):
@@ -108,6 +118,13 @@ def summarize(key: str, cfg: dict, native_max: int | None) -> dict:
         notes.append("custom prompt template pinned")
     if f.get(KEY_MTP_DRAFT):
         notes.append(f"MTP on, draftMaxTokens={f.get(KEY_MTP_MAX)}")
+    mmap = f.get(KEY_MMAP)
+    if mmap is None:
+        notes.append("tryMmap ABSENT -> LM Studio default; first-request "
+                     "prefill can stall on page faults")
+    elif mmap is not False:
+        notes.append("tryMmap=true -> weights stay mmap'd; expect slow first "
+                     "prefill and low tok/s until pages are resident")
 
     return {
         "key": key,
@@ -171,7 +188,7 @@ def main() -> int:
         return 0
 
     print(f"{'model':38} {'ctx':>9} {'native':>9} {'offload':>8} "
-          f"{'kv':>7} {'fields':>6}")
+          f"{'kv':>7} {'mmap':>7} {'fields':>6}")
     for r in rows:
         ctx = r["contextLength"] if r["contextLength"] is not None else "-"
         nat = r["nativeMax"] if r["nativeMax"] is not None else "?"
@@ -179,8 +196,9 @@ def main() -> int:
         kv = "-"
         if isinstance(r["kvQuant"], dict):
             kv = f"{r['kvQuant'].get('value')}{'*' if not r['kvQuant'].get('checked') else ''}"
+        mm = r["mmap"] if r["mmap"] is not None else "absent"
         print(f"{r['key']:38} {str(ctx):>9} {str(nat):>9} {str(off):>8} "
-              f"{str(kv):>7} {r['fieldCount']:>6}")
+              f"{str(kv):>7} {str(mm):>7} {r['fieldCount']:>6}")
     if a.notes:
         print()
         for r in rows:
