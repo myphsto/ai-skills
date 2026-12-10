@@ -97,11 +97,6 @@ def write_config(path: Path, ctx: int | None, mtp: bool, n_max: int | None) -> N
     path.write_text(json.dumps(d, indent=2) + "\n")
 
 
-def vram() -> tuple[int, int]:
-    """Deprecated shim — use lmspaths.gpu_mem(). Kept so old imports work."""
-    return lmspaths.gpu_mem()
-
-
 def n_ctx_from_log(log: Path | None) -> int | None:
     if not log or not log.is_file():
         return None
