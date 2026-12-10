@@ -14,7 +14,11 @@ contextLength for a model it is reported as "unset" and left alone.
 Examples:
   sync-limits.py --check
   sync-limits.py --apply
+  sync-limits.py --apply --add-missing
   sync-limits.py --apply --output 16384 --input-headroom 16384
+
+--add-missing is report-only on its own; it needs --apply to write the
+absent-from-client models (a .pre-sync backup is kept).
 """
 from __future__ import annotations
 
