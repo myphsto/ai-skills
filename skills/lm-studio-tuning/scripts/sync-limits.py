@@ -121,8 +121,8 @@ def main() -> int:
                     help="limit.input = context - this (default 16384)")
     ap.add_argument("--add-missing", action="store_true",
                     help="also add models that exist in LM Studio but have no "
-                         "client entry (implies --apply); without it they are "
-                         "reported only")
+                         "client entry; still needs --apply to write them "
+                         "(without it they are reported only)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 

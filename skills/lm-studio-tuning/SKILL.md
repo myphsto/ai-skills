@@ -148,8 +148,10 @@ scripts/sync-limits.py --check     # report mismatches and models absent from th
 scripts/sync-limits.py --apply     # write, with a .pre-sync backup
 ```
 
-A model tuned in LM Studio but never added to the client is invisible to a
-mismatch-only check. `--add-missing` adds those entries too (implies `--apply`).
+A model tuned in LM Studio but never added to the client is reported as an
+"absent from the client" note, not a mismatch, so it does not change the sync
+verdict. To write it into the client, run `--apply --add-missing` (a
+`.pre-sync` backup is kept).
 
 LM Studio is the source of truth. A client that believes it has more context than
 the server serves truncates silently, and the failure looks like the model
