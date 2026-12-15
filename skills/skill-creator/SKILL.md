@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Python 3 + pyyaml for helper scripts (via uv or a local venv); manual workflow fallback if unavailable"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
   vendor-path-check: exempt # Install Locations table documents per-agent paths by design
 ---
 
@@ -308,7 +308,7 @@ Read `references/writing-craft.md` for instruction design principles — how to 
 - `description`: The primary triggering mechanism — describes what the skill does AND when to use it
 - `license` (optional): License name or bundled license file reference
 - `compatibility` (optional): Environment requirements — include only if the skill needs a specific OS, system package, or network access (max 500 chars)
-- `metadata` (optional): String → string map. For a skill catalog, keep a consistent block across all skills (e.g., `author`, `version`)
+- `metadata` (optional): String → string map. For a skill catalog, keep a consistent block across all skills (e.g., `author`, `version`). If you include `version`, use strict semver x.y.z as a quoted string (`"1.0.0"`); two-part values like `1.0` fail catalog validators
 
 **YAML safety:** Use double quotes for string-valued frontmatter fields to avoid YAML plain-scalar failures on punctuation:
 

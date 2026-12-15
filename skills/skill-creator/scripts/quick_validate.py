@@ -297,6 +297,15 @@ def validate_skill(skill_path):
                     f"(got key {key!r} -> {value!r})",
                     [],
                 )
+        version_value = metadata.get("version")
+        if version_value is not None and not re.fullmatch(r"\d+\.\d+\.\d+", version_value):
+            return (
+                False,
+                f"metadata.version '{version_value}' must be a strict semantic "
+                f"version x.y.z string (e.g. \"1.0.0\"); two-part values like 1.0 "
+                f"are rejected by catalog validators",
+                [],
+            )
 
     vendor_exempt = (
         isinstance(metadata, dict)

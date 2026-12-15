@@ -4,7 +4,7 @@ description: "Stress-test arguments, plans, designs, diffs, and repo decisions b
 license: MIT
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # Devil's Advocate

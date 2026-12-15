@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Windows 11 Pro/Enterprise; PowerShell 5.1 or 7+; admin rights for most operations"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # Windows 11 Administration & Hardening

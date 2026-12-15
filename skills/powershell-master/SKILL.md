@@ -5,7 +5,7 @@ license: MIT
 compatibility: "PowerShell 7+ (pwsh) on Windows, Linux, or macOS; Windows PowerShell 5.1 for legacy notes"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # PowerShell Master

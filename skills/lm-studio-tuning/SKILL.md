@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux, macOS, or WSL2 with LM Studio installed; Python 3.11+ stdlib only; NVIDIA/AMD GPU tooling optional"
 metadata:
   author: jcaven
-  version: "1.3"
+  version: "1.3.0"
 ---
 
 # LM Studio

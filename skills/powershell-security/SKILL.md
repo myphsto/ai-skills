@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Windows for WDAC/JEA/AppLocker/Script Block logging; SecretManagement and module signing are cross-platform"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # PowerShell Security Best Practices (2025)

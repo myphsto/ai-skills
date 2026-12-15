@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requires Python 3, git, and network access to GitHub (public repos, or private repos via git credentials / GITHUB_TOKEN)"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # Skill Installer

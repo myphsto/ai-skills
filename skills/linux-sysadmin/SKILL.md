@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
   source: "https://github.com/peterbamuhigire/linux-skills"
 ---
 

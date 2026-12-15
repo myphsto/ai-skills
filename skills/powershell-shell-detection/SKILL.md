@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Windows (PowerShell 5.1/7+ and Git Bash/MSYS2; WSL notes)"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # PowerShell Shell Detection & Cross-Shell Compatibility

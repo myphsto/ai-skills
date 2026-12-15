@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root required; zfsutils-linux + matching kernel module (EPEL kmod-zfs on RHEL)"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # ZFS: Pools, Datasets, Snapshots, Replication

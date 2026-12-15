@@ -4,7 +4,7 @@ description: "Use when researching any topic, looking up information, making fac
 license: MIT
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # Research

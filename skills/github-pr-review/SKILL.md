@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Requires the gh CLI (authenticated), git, and network access to GitHub"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # GitHub PR Review

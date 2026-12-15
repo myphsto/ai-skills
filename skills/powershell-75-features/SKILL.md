@@ -5,7 +5,7 @@ license: MIT
 compatibility: "PowerShell 7.5+ / 7.6 (Windows, Linux, macOS)"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # PowerShell 7.5/7.6 Features

@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Windows with PowerShell 5.1 or 7+; PowerShell 7.4+ for Test-Json and PSSnapin changes"
 metadata:
   author: myphsto
-  version: "1.0"
+  version: "1.0.0"
 ---
 
 # PowerShell Breaking Changes & Migration Guide
