@@ -297,5 +297,48 @@ class WindsurfAndStrictChecks(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, f"stdout={proc.stdout}\nstderr={proc.stderr}")
 
 
+class TriggerPlacement(unittest.TestCase):
+    """Trigger phrase must sit inside the short-window harness budget (~57 chars)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    @staticmethod
+    def set_description(skill, text):
+        path = skill / "SKILL.md"
+        content = (path).read_text().replace(
+            'description: "Test fixture. Use when validating the validator."',
+            f'description: "{text}"',
+        )
+        path.write_text(content)
+
+    def test_buried_trigger_warns_but_still_valid(self):
+        skill = make_skill(self.root, "buried-trigger", body="Review the diff.\n")
+        self.set_description(
+            skill,
+            "Reviews GitHub pull requests and pre-push branch diffs, preparing actionable findings. Use when asked to review a PR.",
+        )
+        valid, message, warnings = quick_validate.validate_skill(skill)
+        self.assertTrue(valid, message)
+        self.assertTrue(
+            has_warning(warnings, "trigger phrase starts at char"),
+            f"expected trigger-placement advisory: {warnings}",
+        )
+
+    def test_trigger_first_description_has_no_placement_warning(self):
+        skill = make_skill(self.root, "lead-trigger", body="Review the diff.\n")
+        self.set_description(
+            skill,
+            "Use when reviewing a PR or pre-push branch diff; produces findings and comment drafts.",
+        )
+        valid, message, warnings = quick_validate.validate_skill(skill)
+        self.assertTrue(valid, message)
+        self.assertFalse(has_warning(warnings, "trigger phrase starts at char"), f"{warnings}")
+
+
 if __name__ == "__main__":
     unittest.main()
