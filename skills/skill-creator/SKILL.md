@@ -1,6 +1,6 @@
 ---
 name: skill-creator
-description: "Guide for creating, updating, evaluating, and scoring effective skills. Use when you want to create a new skill, update an existing skill, or fully evaluate and score a skill against the house rubric."
+description: "Use when you want to create a new skill, update an existing skill, or fully evaluate and score one against the house rubric; guide for writing effective agent skills."
 license: MIT
 compatibility: "Python 3 + pyyaml for helper scripts (via uv or a local venv); manual workflow fallback if unavailable"
 metadata:

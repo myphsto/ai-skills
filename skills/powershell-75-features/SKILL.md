@@ -1,6 +1,6 @@
 ---
 name: powershell-75-features
-description: "PowerShell 7.5/7.6 features and enhancements. PROACTIVELY activate for: (1) PowerShell 7.5 stable features, (2) PowerShell 7.6 features, (3) ConvertTo-CliXml/ConvertFrom-CliXml, (4) Test-Path -OlderThan/-NewerThan, (5) += operator optimization (7.5 feature, ~20x vs 7.4), (6) PSResourceGet, (7) Get-Clipboard -Delimiter, (8) Get-Command -ExcludeModule, (9) DSC / DscResource, (10) .NET 9/.NET 10 integration. Provides: Latest cmdlet usage, performance benchmarks, migration patterns."
+description: "Use when working with PowerShell 7.5/7.6 features or enhancements - ConvertTo-CliXml/ConvertFrom-CliXml, Test-Path -OlderThan/-NewerThan, += operator optimization (~20x vs 7.4), PSResourceGet, Get-Clipboard -Delimiter, Get-Command -ExcludeModule, DSC/DscResource, .NET 9/.NET 10 integration; provides latest cmdlet usage, performance benchmarks, migration patterns."
 license: MIT
 compatibility: "PowerShell 7.5+ / 7.6 (Windows, Linux, macOS)"
 metadata:

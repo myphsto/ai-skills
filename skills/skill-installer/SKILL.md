@@ -1,6 +1,6 @@
 ---
 name: skill-installer
-description: "Install skills into ~/.agents/skills from a curated list or a GitHub repo path. Use when a user asks to list installable skills, install a curated skill, or install a skill from another repo (including private repos)."
+description: "Use when a user asks to list installable skills, install a curated skill, or install a skill from another repo (including private repos) into ~/.agents/skills."
 license: MIT
 compatibility: "Requires Python 3, git, and network access to GitHub (public repos, or private repos via git credentials / GITHUB_TOKEN)"
 metadata:

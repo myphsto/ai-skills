@@ -1,6 +1,6 @@
 ---
 name: powershell-security
-description: "Modern PowerShell security practices: SecretManagement, credential protection, JEA, WDAC, code signing, ConstrainedLanguage mode, audit logging, AMSI, AppLocker, and supply-chain security. Use when hardening PowerShell scripts or automation, storing credentials, configuring JEA endpoints or WDAC policies, signing modules or scripts, or setting up PowerShell audit logging. Provides setup, configuration, and policy templates."
+description: "Use when hardening PowerShell scripts/automation, protecting or storing credentials via SecretManagement, configuring JEA endpoints or WDAC policies, code-signing modules/scripts, ConstrainedLanguage mode, AMSI/AppLocker, audit logging, or supply-chain security; provides setup, configuration, and policy templates."
 license: MIT
 compatibility: "Windows for WDAC/JEA/AppLocker/Script Block logging; SecretManagement and module signing are cross-platform"
 metadata:

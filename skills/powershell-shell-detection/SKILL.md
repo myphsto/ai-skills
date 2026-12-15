@@ -1,6 +1,6 @@
 ---
 name: powershell-shell-detection
-description: "PowerShell vs Git Bash/MSYS2 shell detection and cross-shell compatibility on Windows. Use when detecting the active shell (PowerShell, pwsh, Git Bash, WSL), handling MSYS_NO_PATHCONV path conversion, cygpath conversions, env-var differences between shells, or invoking .ps1 files from bash / Windows tools from PowerShell. Provides detection one-liners, cygpath helpers, and cross-shell invocation recipes."
+description: "Use when detecting the active shell on Windows (PowerShell/pwsh vs Git Bash/MSYS2), handling MSYS_NO_PATHCONV path conversion or cygpath conversions, bridging env-var differences between shells, or invoking .ps1 files from bash / Windows tools from PowerShell; provides detection one-liners, cygpath helpers, cross-shell invocation recipes."
 license: MIT
 compatibility: "Windows (PowerShell 5.1/7+ and Git Bash/MSYS2; WSL notes)"
 metadata:

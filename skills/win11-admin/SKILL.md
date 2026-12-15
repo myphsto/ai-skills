@@ -1,6 +1,6 @@
 ---
 name: win11-admin
-description: "Windows 11 system administration and hardening: registry, services, Group Policy, debloating and telemetry, performance tuning, CIS/STIG hardening, firewall, Defender, scheduled tasks, drivers, Windows Update, and user accounts. Use when asked for any Windows 11 Pro/Enterprise admin task. Provides production-ready PowerShell commands, registry paths, GPO settings, hardening baselines, and rollback procedures."
+description: "Use when asked for any Windows 11 Pro/Enterprise system administration or hardening task - registry, services, Group Policy, debloating and telemetry, performance tuning, CIS/STIG baselines, firewall, Defender, scheduled tasks, drivers, Windows Update, user accounts; provides production-ready PowerShell commands, registry paths, GPO settings, and rollback procedures."
 license: MIT
 compatibility: "Windows 11 Pro/Enterprise; PowerShell 5.1 or 7+; admin rights for most operations"
 metadata:

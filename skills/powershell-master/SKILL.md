@@ -1,6 +1,6 @@
 ---
 name: powershell-master
-description: "PowerShell hub skill for cross-platform scripting, CI/CD, debugging, optimization, and module discovery. Use when a general PowerShell 7+ question is not covered by a specialized skill. Do not use for: security (use powershell-security), 7.5/7.6 features, PSResourceGet, or += operator perf tuning (use powershell-75-features), shell detection (use powershell-shell-detection), 2025 breaking changes (use powershell-2025-changes), or Windows admin (use win11-admin)."
+description: "Use when a general PowerShell 7+ question (cross-platform scripting, CI/CD, debugging, optimization, module discovery) is not covered by a specialized skill. Not for security (use powershell-security), 7.5/7.6 features or += tuning (use powershell-75-features), shell detection (use powershell-shell-detection), 2025 breaking changes (use powershell-2025-changes), or Windows admin (use win11-admin)."
 license: MIT
 compatibility: "PowerShell 7+ (pwsh) on Windows, Linux, or macOS; Windows PowerShell 5.1 for legacy notes"
 metadata:
