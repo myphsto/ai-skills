@@ -1,6 +1,6 @@
 ---
 name: linux-site-deployment
-description: "Use when deploying a static, PHP, Node.js, or hybrid website to an existing Nginx/Apache host, including build, vhost, TLS, SELinux labelling, verification, and update registration. Use linux-webstack to install or repair the shared web platform."
+description: "Use when deploying static/PHP/Node.js/hybrid sites to an existing Nginx/Apache host — build, vhost, TLS, verification; platform install/repair to linux-webstack."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:
@@ -134,26 +134,10 @@ sudo apache2ctl configtest && sudo systemctl reload apache2
 Canonical template: `references/apache-backend.md` §3 (PHP-FPM via proxy_fcgi).
 
 ### 8. Register in update-all-repos (mandatory)
-```bash
-sudo nano /usr/local/bin/update-all-repos
-# Add entry: "Display Name|/path/to/repo|build command"
-```
 
-This step is **never optional** — a repo missing from `update-all-repos` silently stops getting updates (binding doctrine: see the `linux-repo-sync` skill).
+Register the new repo in `/usr/local/bin/update-all-repos` — entry format `"Display Name|/path/to/repo|build command"` — using the pattern-appropriate build command. **Never optional**: a missing entry silently stops updates (binding doctrine: `linux-repo-sync` skill). Local work is preserved; the tool never force-resets or cleans untracked files.
 
-**Build command by pattern:**
-- A (static/Astro): `npm install --production && npm run build`
-- B (PHP direct, PHP-FPM): *(leave empty)*
-- C (PHP via Apache): *(leave empty)*
-- D (Astro+PHP hybrid): `composer install --no-dev && npm install --production && npm run build`
-- E (Node.js API): `npm install --production && npm run build` (+ restart the service)
-
-**Local work is preserved.** `update-all-repos` uses
-`git pull --rebase --autostash` and a `git status --porcelain` dirty-check; it
-never runs `git reset --hard` or `git clean -fd`. Uncommitted edits are
-stashed and re-applied, untracked files are left in place. On a rebase
-conflict it stops and reports the recovery path rather than discarding work.
-See the `linux-repo-sync` skill for the binding doctrine.
+Full per-pattern build-command table, git-preservation behavior, and conflict recovery: [deployment-checklist.md Step 8](references/deployment-checklist.md#step-8--register-in-update-all-repos).
 
 ---
 

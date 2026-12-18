@@ -1,6 +1,6 @@
 ---
 name: linux-sysadmin
-description: "Use when a Debian/Ubuntu or RHEL-family server request needs routing across provisioning, security, services, networking, recovery, databases, containers, storage, or performance; use linux-troubleshooting when an unexplained symptom spans components."
+description: "Use when a Linux server request needs routing across provisioning, security, services, networking, recovery, databases, containers, storage, performance; unexplained symptoms to linux-troubleshooting."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:
@@ -45,7 +45,7 @@ first pass read-only until mutation is explicitly authorised.
 
 ## Workflow
 
-1. Classify the task using the routing table.
+1. Classify the task using the skill menu.
 2. Load the matching specialist skill and follow its workflow as the source of truth.
 3. Stop before destructive, externally visible, or production-changing work that lacks explicit authority.
 4. If the first route fails, return to the observed symptom and select the nearest diagnostic skill rather than guessing a repair.
@@ -125,43 +125,6 @@ Linux Server Management
 
 ═══════════════════════════════════════════════════════════
 ```
-
-## Routing table
-
-| Task | Skill |
-|--------|-------|
-| New server from scratch | linux-server-provisioning |
-| Cloud bootstrap (cloud-init / autoinstall / Kickstart) | linux-cloud-init |
-| Package management (apt/dnf/snap/flatpak) | linux-package-management |
-| Automated git repo updates | linux-repo-sync |
-| Nginx / Apache / PHP / Node platform | linux-webstack |
-| Deploy a website | linux-site-deployment |
-| Users, sudo, SSH access | linux-access-control |
-| Firewall + TLS certificates | linux-firewall-ssl |
-| Intrusion detection / fail2ban | linux-intrusion-detection |
-| systemd services and timers | linux-service-management |
-| Disks, inodes, swap, LVM, mounts | linux-disk-storage |
-| System health snapshot | linux-system-monitoring |
-| Logs (journalctl, rotation) | linux-log-management |
-| Unknown symptom diagnosis | linux-troubleshooting |
-| Interfaces, DNS client, NTP | linux-network-admin |
-| Run a DNS server | linux-dns-server |
-| Run a mail server | linux-mail-server |
-| KVM / libvirt / LXD | linux-virtualization |
-| Docker / Podman engine | linux-container-engine |
-| Run containers / Compose | linux-container-deployment |
-| Container disk reclamation | linux-image-hygiene |
-| MySQL / MariaDB | linux-mysql-mariadb |
-| PostgreSQL | linux-postgresql |
-| Redis / Memcached | linux-inmemory-stores |
-| ZFS pools / datasets / replication / tuning | linux-zfs |
-| Filesystem snapshots | linux-filesystem-snapshots |
-| rsync backups | linux-rsync-sync |
-| Create/verify archives | linux-archive-integrity |
-| Restore from backup | linux-disaster-recovery |
-| Performance profiling | linux-perf-profiling |
-| Kernel sysctl tuning | linux-sysctl-tuning |
-| Kernel modules | linux-kernel-modules |
 
 ## Standing rules
 

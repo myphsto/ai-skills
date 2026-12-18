@@ -203,7 +203,7 @@ Verified: catalogs written with `-CatalogVersion 2` embed the SHA256 object iden
 
 ### Modern Package Management
 
-PSResourceGet is the official successor to PowerShellGet and is **bundled with PowerShell 7.4+**. It is a coordinated separate release, so the exact version varies by install (check with `Get-Module ... -ListAvailable`; do not assume a specific number).
+PSResourceGet is the official successor to PowerShellGet and is **bundled with PowerShell 7.4+**. It is a coordinated separate release, so the exact version varies by install (e.g., 7.6.x ships v1.2.0, 7.5.x v1.1.1, 7.4.x 1.0.x) — check with `Get-Module ... -ListAvailable` rather than assuming a specific number.
 
 **Key Features:**
 - **Faster module metadata operations** (install/search/update) than module 1.x PowerShellGet
@@ -254,19 +254,7 @@ Install-PSResource -Name "Module" -Repository "Feed" -Credential $token
 
 ### Check Version
 
-```powershell
-# Current version
-$PSVersionTable.PSVersion
-# 7.5.10 (latest 7.5 LTS)
-
-# .NET version
-[System.Runtime.InteropServices.RuntimeInformation]::FrameworkDescription
-# .NET 9.x
-
-# PSResourceGet version
-Get-Module Microsoft.PowerShell.PSResourceGet -ListAvailable
-# Version varies per install (keep this check, don't hardcode)
-```
+Host + .NET feature-flag reporting is handled by the `Test-PowerShellVersion` function in [powershell-7.6-features.md § Migration → Version Check Script](powershell-7.6-features.md#version-check-script); the PSResourceGet version check lives with its command examples in this file's [Modern Package Management](#modern-package-management) section. Use those when gating scripts on 7.5/7.6 features instead of ad-hoc one-off checks.
 
 ### Update Scripts for 7.5
 

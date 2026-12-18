@@ -1,0 +1,267 @@
+# Reviewed PII waivers for the ai-skills corpus (skillevaluator --pii-waivers).
+# Only documentation example values are waived here; real personal data and
+# hardcoded credentials remain fully blocking. Waiver window is bounded by the
+# tool to 366 days - refresh or remove entries when they expire.
+version: 1
+waivers:
+  - id: PII-W-001
+    category: emails
+    file: skills/linux-mail-server/references/postfix-reference.md
+    line: 519
+    evidence_sha256: 6657bf40efa008e6f4a558ad43afa91ea49908738d290e921124a05e592ddb1a
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-002
+    category: emails
+    file: skills/linux-mail-server/references/debugging-delivery.md
+    line: 248
+    evidence_sha256: 6657bf40efa008e6f4a558ad43afa91ea49908738d290e921124a05e592ddb1a
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-003
+    category: emails
+    file: skills/linux-mail-server/references/debugging-delivery.md
+    line: 254
+    evidence_sha256: 6657bf40efa008e6f4a558ad43afa91ea49908738d290e921124a05e592ddb1a
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-004
+    category: emails
+    file: skills/linux-mail-server/references/email-authentication.md
+    line: 251
+    evidence_sha256: 6657bf40efa008e6f4a558ad43afa91ea49908738d290e921124a05e592ddb1a
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-005
+    category: emails
+    file: skills/linux-mail-server/references/email-authentication.md
+    line: 408
+    evidence_sha256: 6657bf40efa008e6f4a558ad43afa91ea49908738d290e921124a05e592ddb1a
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-006
+    category: emails
+    file: skills/linux-mail-server/references/debugging-delivery.md
+    line: 244
+    evidence_sha256: e661e14b5c064beb8a7d7e9f535838eafa44555932e4f6a04d8c3d8db574ad3e
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-007
+    category: emails
+    file: skills/linux-mail-server/references/debugging-delivery.md
+    line: 250
+    evidence_sha256: c04509745ceafb6618fcfc02f276cb79096f78e35117e18561f357127577814b
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-008
+    category: emails
+    file: skills/linux-mail-server/references/debugging-delivery.md
+    line: 256
+    evidence_sha256: c04509745ceafb6618fcfc02f276cb79096f78e35117e18561f357127577814b
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-009
+    category: emails
+    file: skills/linux-network-admin/SKILL.md
+    line: 264
+    evidence_sha256: fb528f15c6bc65085df08874b224ff3c63045b2be8ac0750a790c8621b711168
+    reason: "Placeholder address used in documentation examples"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-010
+    category: emails
+    file: skills/linux-service-management/references/service-reference.md
+    line: 629
+    evidence_sha256: 79985c3712d7f638996d6a33ed6bcb79ba5a18646a5b383a46f2bae28ee06389
+    reason: "systemd unit instance name parsed as an email (false positive)"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-011
+    category: personal_paths
+    file: skills/lm-studio-tuning/scripts/lms-doctor.py
+    line: 17
+    evidence_sha256: 30f5178062de5452047ebf09a484451674bbdcf5d76547ada82fb70d54423e6c
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-012
+    category: personal_paths
+    file: skills/lm-studio-tuning/scripts/lmspaths.py
+    line: 9
+    evidence_sha256: e0b90d8f17d297b1d7d0b6cf4155a8b663507cf389d03d6502f4ab4fa4eb115e
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-013
+    category: personal_paths
+    file: skills/lm-studio-tuning/references/lms-internals.md
+    line: 31
+    evidence_sha256: e0b90d8f17d297b1d7d0b6cf4155a8b663507cf389d03d6502f4ab4fa4eb115e
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-014
+    category: personal_paths
+    file: skills/lm-studio-tuning/scripts/lmspaths.py
+    line: 17
+    evidence_sha256: cafceb276e6395aaaddcee6a8b2eb343dd4b23b24f7b9ff1978e6bea718b74df
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-015
+    category: personal_paths
+    file: skills/powershell-75-features/references/ps75-features.md
+    line: 73
+    evidence_sha256: 01945d2a188c1e26d7065febbf1864252939a39fe24dd10330c09503fba66ec9
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-016
+    category: personal_paths
+    file: skills/powershell-75-features/references/ps75-features.md
+    line: 157
+    evidence_sha256: 01945d2a188c1e26d7065febbf1864252939a39fe24dd10330c09503fba66ec9
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-017
+    category: personal_paths
+    file: skills/powershell-75-features/references/ps75-features.md
+    line: 161
+    evidence_sha256: 01945d2a188c1e26d7065febbf1864252939a39fe24dd10330c09503fba66ec9
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-018
+    category: emails
+    file: skills/powershell-master/references/modules.md
+    line: 54
+    evidence_sha256: 4e41e3f4a1c0dcc681043326d983e469a5ef5d370d4ee89de84a7db6e9f0bea7
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-019
+    category: personal_paths
+    file: skills/powershell-master/references/cross_platform.md
+    line: 20
+    evidence_sha256: 2962cee2573fd63d6b18f2d8f11592e1505a6f4f5a9e4dd6fecfb99cbe22b60b
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-020
+    category: personal_paths
+    file: skills/powershell-master/references/cross_platform.md
+    line: 100
+    evidence_sha256: 139e0ba231cc48b455854cc38c459218b20a8f8d73212b92bb0e7661d15e305b
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-021
+    category: personal_paths
+    file: skills/powershell-shell-detection/SKILL.md
+    line: 130
+    evidence_sha256: c0047a118cf107188016209a3981c8956c3ec563626bfb87c4ea4a26550e7ea6
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-022
+    category: personal_paths
+    file: skills/powershell-shell-detection/SKILL.md
+    line: 143
+    evidence_sha256: c0047a118cf107188016209a3981c8956c3ec563626bfb87c4ea4a26550e7ea6
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-023
+    category: personal_paths
+    file: skills/powershell-shell-detection/SKILL.md
+    line: 207
+    evidence_sha256: c0047a118cf107188016209a3981c8956c3ec563626bfb87c4ea4a26550e7ea6
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-024
+    category: personal_paths
+    file: skills/powershell-shell-detection/references/shell-aware-examples.md
+    line: 164
+    evidence_sha256: c0047a118cf107188016209a3981c8956c3ec563626bfb87c4ea4a26550e7ea6
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-025
+    category: personal_paths
+    file: skills/powershell-shell-detection/SKILL.md
+    line: 126
+    evidence_sha256: 2962cee2573fd63d6b18f2d8f11592e1505a6f4f5a9e4dd6fecfb99cbe22b60b
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-026
+    category: personal_paths
+    file: skills/skill-creator/SKILL.md
+    line: 374
+    evidence_sha256: 0cdd4427905042e55e9a3372275677a64422e071d7af0a292c53a06459776b9b
+    reason: "Placeholder path pattern in docs or scripts, not a real home directory"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-027
+    category: emails
+    file: skills/skill-installer/scripts/install-skill-from-github.py
+    line: 184
+    evidence_sha256: 4771f42cf2abaa1fb9697af3925c3bc0924ceac5e724f00f1762833b075cfa14
+    reason: "Standard SSH remote convention in example code"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-028
+    category: emails
+    file: skills/linux-mail-server/references/debugging-delivery.md
+    line: 248
+    evidence_sha256: c04509745ceafb6618fcfc02f276cb79096f78e35117e18561f357127577814b
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16
+  - id: PII-W-029
+    category: emails
+    file: skills/linux-mail-server/references/debugging-delivery.md
+    line: 254
+    evidence_sha256: c04509745ceafb6618fcfc02f276cb79096f78e35117e18561f357127577814b
+    reason: "Example email address for documentation; not real user data"
+    owner: jcaven
+    created: 2026-12-17
+    expires: 2027-12-16

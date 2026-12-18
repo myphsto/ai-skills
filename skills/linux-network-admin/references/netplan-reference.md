@@ -402,7 +402,7 @@ network:
       dhcp4: true
       access-points:
         "OfficeWifi":
-          password: "correct-horse-battery-staple"
+          password: "<your-wpa-passphrase>"
 ```
 
 **What this does:** joins one WPA2-PSK SSID with DHCP. Must use the

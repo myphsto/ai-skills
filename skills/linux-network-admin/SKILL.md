@@ -1,6 +1,6 @@
 ---
 name: linux-network-admin
-description: "Use when diagnosing or configuring Linux interfaces, addresses, routes, client DNS, reachability, VLANs, or time synchronisation with Netplan or NetworkManager. Use linux-dns-server for hosted DNS zones and linux-firewall-ssl for packet filtering."
+description: "Use when configuring/diagnosing interfaces, addresses, routes, client DNS, reachability, time sync via Netplan/NetworkManager; hosted zones to linux-dns-server and packet filtering to linux-firewall-ssl."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

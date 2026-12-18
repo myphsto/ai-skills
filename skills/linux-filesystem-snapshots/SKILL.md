@@ -1,6 +1,6 @@
 ---
 name: linux-filesystem-snapshots
-description: "Use when creating, monitoring, mounting, or rolling back LVM or Btrfs snapshots, or taking ZFS snapshots, on Debian/Ubuntu or RHEL-family hosts. Covers consistency, COW, and rollback; use linux-zfs for ZFS pools, datasets, replication, and health; use linux-rsync-sync or linux-archive-integrity for independent backups."
+description: "Use when LVM/Btrfs snapshot creation, monitoring, mounting, rollback, or ZFS snapshots — consistency and COW; pool work to linux-zfs and backups to linux-rsync-sync or linux-archive-integrity."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

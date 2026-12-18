@@ -1,6 +1,6 @@
 ---
 name: linux-disaster-recovery
-description: "Use when recovering MySQL/MariaDB or PostgreSQL data, application files, configuration, boot state, or filesystems from a verified backup after loss or corruption; use linux-troubleshooting first when the fault may be recoverable without restore."
+description: "Use when restoring MySQL/MariaDB, PostgreSQL, files, config, or boot state from verified backups; if fixable in place, start with linux-troubleshooting."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

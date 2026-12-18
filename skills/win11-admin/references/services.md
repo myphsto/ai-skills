@@ -64,14 +64,4 @@ $safeToDisable | ForEach-Object {
 
 ## NEVER Disable These Services
 
-```
-- wuauserv (Windows Update)
-- WinDefend (Windows Defender)
-- EventLog (Windows Event Log)
-- RpcSs (Remote Procedure Call)
-- LSM (Local Session Manager)
-- Schedule (Task Scheduler)
-- Winmgmt (WMI)
-- CryptSvc (Cryptographic Services)
-- BITS (Background Intelligent Transfer)
-```
+Critical system services must stay enabled — Windows Update, Defender, Event Log, RPC, Task Scheduler, and the rest of the protected set. Name-by-name lookup with each service's purpose: [quick_ref.md §NEVER Disable These Services](quick_ref.md#never-disable-these-services).

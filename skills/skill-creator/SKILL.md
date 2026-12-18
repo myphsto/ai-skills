@@ -345,6 +345,7 @@ description: "Use when tests have race conditions, timing dependencies, or pass/
 - Write in third person (injected into system prompt)
 - Be slightly "pushy" — agents tend to undertrigger skills, so cast a wider net
 - Never summarize the skill's internal workflow in the description
+- Stay short — every installed skill's description loads into context at startup. Keep each one near 200 chars and the whole collection inside the harness listing budget (~8k chars total); `quick_validate.py` warns past ~240, so re-measure after editing any description
 
 **Body:** Write instructions for using the skill and its bundled resources, in imperative/infinitive form. Keep every file portable — agent-agnostic, host-neutral, no assumed usernames or stacks. `quick_validate.py` hard-fails vendor-specific install paths (opt-out via frontmatter metadata) and warns on dangling local refs and host-identity tokens; `--strict` promotes warnings to failures (details in Phase 3).
 
@@ -392,6 +393,7 @@ Check the description against these criteria:
 - Triggers are comprehensive but not overly broad
 - Written in third person
 - Includes specific keywords and symptoms
+- Fits length budgets (≤~200 chars each; collection total ≤~8k)
 - Score: pass/fail per criterion
 
 #### 4c: Catalog Fit

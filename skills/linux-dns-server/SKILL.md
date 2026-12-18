@@ -1,6 +1,6 @@
 ---
 name: linux-dns-server
-description: "Use when operating BIND or Unbound as an authoritative or recursive DNS server, including zone authoring, validation, reloads, reverse zones, transfers, and SELinux contexts. Use linux-network-admin for client-side resolution or interface configuration."
+description: "Use when operating BIND/Unbound as an authoritative/recursive DNS server — zones, validation, reloads, reverse lookups, transfers, SELinux contexts; client-side resolution to linux-network-admin."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

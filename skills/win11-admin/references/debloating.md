@@ -60,16 +60,7 @@ $bloatware | ForEach-Object {
 
 ## NEVER Remove These
 
-```
-- Microsoft.WindowsStore (Store - needed for updates)
-- Microsoft.WindowsCalculator
-- Microsoft.WindowsTerminal
-- Microsoft.DesktopAppInstaller (winget)
-- Microsoft.VCLibs (Visual C++ runtime)
-- Microsoft.UI.Xaml (UI framework)
-- Microsoft.NET (runtime)
-- Microsoft.HEIFImageExtension / Microsoft.WebpImageExtension (image codecs)
-```
+Keep the system packages Win11 needs to keep working — Store, winget, runtime libraries, image codecs. Full annotated list: [quick_ref.md §NEVER Remove These Apps](quick_ref.md#never-remove-these-apps).
 
 ## Disable Telemetry & Tracking
 

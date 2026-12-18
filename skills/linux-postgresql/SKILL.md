@@ -1,6 +1,6 @@
 ---
 name: linux-postgresql
-description: "Use when installing, authenticating, tuning, backing up, restoring, or diagnosing PostgreSQL on Debian/Ubuntu or RHEL-family hosts. Covers pg_hba.conf, logical backups, WAL, and PITR; use linux-mysql-mariadb for MySQL/MariaDB."
+description: "Use when installing, authenticating, tuning, backing up, restoring, diagnosing PostgreSQL — pg_hba.conf, logical backups, WAL, PITR; MySQL/MariaDB to linux-mysql-mariadb."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: linux-sysctl-tuning
-description: "Use when measured Linux performance evidence justifies persistent network, queue, writeback, swap, or congestion-control sysctl changes on Debian/Ubuntu or RHEL-family hosts. Profile first; keep security sysctls out of scope."
+description: "Use when measured evidence justifies persistent network/queue/writeback/swap/congestion-control sysctls — profile first; security sysctls out of scope."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

@@ -264,12 +264,7 @@ high-risk packages.
 
 ### `/etc/apt/apt.conf.d/20auto-upgrades`
 
-```text
-APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Download-Upgradeable-Packages "1";
-APT::Periodic::AutocleanInterval "7";
-APT::Periodic::Unattended-Upgrade "1";
-```
+No change from stock: keep the four `APT::Periodic` flags exactly as documented under [The two config files](#the-two-config-files-50unattended-upgrades-and-20auto-upgrades) (all `"1"`, so lists update, upgrades pre-download, and the install runs on schedule).
 
 ### `/etc/apt/apt.conf.d/50unattended-upgrades`
 

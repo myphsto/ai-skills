@@ -64,7 +64,7 @@ autoinstall:
   identity:
     hostname: web01
     username: admin
-    password: "$6$rounds=4096$abc...$xyz..."
+    password: "<your-sha512-crypt-hash>"
 ```
 
 Rules:
@@ -102,7 +102,7 @@ autoinstall:
     username: admin
     hostname: web01
     # SHA-512 crypt. Generate with: mkpasswd --method=SHA-512
-    password: "$6$rounds=4096$sGR0jNvN$ZHbu1w3YcnH/uOyhuH3fbshB9oQslEknQv1JiWq6ZAl2eDqvBZhz3PGTwlwOyLhMLh9nJTF.M9u1Y6xFk1yhh/"
+    password: "<your-sha512-crypt-hash>"
 ```
 
 The password is required even if you only intend to log in via SSH key,
@@ -447,7 +447,7 @@ autoinstall:
     realname: Server Admin
     username: admin
     hostname: web01
-    password: "$6$rounds=4096$sGR0jNvN$ZHbu1w3YcnH/uOyhuH3fbshB9oQslEknQv1JiWq6ZAl2eDqvBZhz3PGTwlwOyLhMLh9nJTF.M9u1Y6xFk1yhh/"
+    password: "<your-sha512-crypt-hash>"
 
   ssh:
     install-server: true
@@ -500,7 +500,7 @@ autoinstall:
     realname: Server Admin
     username: admin
     hostname: secure01
-    password: "$6$rounds=4096$sGR0jNvN$ZHbu1w3YcnH/uOyhuH3fbshB9oQslEknQv1JiWq6ZAl2eDqvBZhz3PGTwlwOyLhMLh9nJTF.M9u1Y6xFk1yhh/"
+    password: "<your-sha512-crypt-hash>"
 
   ssh:
     install-server: true
@@ -557,7 +557,7 @@ autoinstall:
     realname: Server Admin
     username: admin
     hostname: zfs01
-    password: "$6$rounds=4096$sGR0jNvN$ZHbu1w3YcnH/uOyhuH3fbshB9oQslEknQv1JiWq6ZAl2eDqvBZhz3PGTwlwOyLhMLh9nJTF.M9u1Y6xFk1yhh/"
+    password: "<your-sha512-crypt-hash>"
 
   ssh:
     install-server: true

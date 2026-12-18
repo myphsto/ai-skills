@@ -1,6 +1,6 @@
 ---
 name: linux-disk-storage
-description: "Use when diagnosing disk or inode pressure, performing measured cleanup, managing local storage or swap, or mounting NFS and CIFS shares; use linux-filesystem-snapshots for point-in-time snapshots."
+description: "Use when diagnosing disk/inode pressure, measured cleanup, storage/swap management, or mounting NFS/CIFS shares; point-in-time snapshots to linux-filesystem-snapshots."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

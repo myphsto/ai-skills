@@ -710,25 +710,7 @@ file recovery, and the "why is this process hung" workflow — lives in
 
 ### lsof — what holds this file or port
 
-```bash
-# Who is listening on / connected to a port (the usual "address already in use")
-sudo lsof -i :8080
-sudo lsof -iTCP:443 -sTCP:LISTEN
-
-# Everything a process has open, by PID
-sudo lsof -p <pid>
-
-# Who holds a file/mount (e.g. why won't this umount?)
-sudo lsof /var/log/app.log
-sudo lsof +D /var/www                 # recurse a directory
-
-# Disk full after deleting a big log? A process still holds the deleted file:
-sudo lsof -nP +L1                     # link count < 1 = deleted-but-open
-```
-
-The deleted-but-open case is the classic "I `rm`'d the logs but `df` still says
-full" (cross-reference Branch 3). The fix is to restart/signal the holding
-process — not another `rm`.
+See [packet-capture-and-tracing.md §lsof](packet-capture-and-tracing.md#lsof--what-holds-this-file-or-port) for the full command set (port/PID/file holders, recursive dir scan, deleted-but-open recovery via `+L1`) and why restarting the holding process — not another `rm` — is the fix.
 
 ### Packet capture — is the traffic even on the wire?
 

@@ -1,6 +1,6 @@
 ---
 name: linux-virtualization
-description: "Use when operating KVM/libvirt virtual machines or LXD system containers, including lifecycle, snapshots, backups, storage, networking, and host inspection. Use linux-container-engine and linux-container-deployment for Docker or Podman application containers."
+description: "Use when KVM/libvirt VMs or LXD system containers — lifecycle, snapshots, backups, storage, networking; Docker/Podman app containers to linux-container-engine and linux-container-deployment."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

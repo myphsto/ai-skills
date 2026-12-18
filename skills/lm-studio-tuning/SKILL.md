@@ -1,6 +1,6 @@
 ---
 name: lm-studio-tuning
-description: "Use when tuning local inference on a single-GPU box: picking a context window that fits in VRAM, keeping LM Studio's per-model defaults and a client config (OpenCode, etc.) from disagreeing, or diagnosing a model that is slow, verbose, forgetting context, or not calling tools. Use after a model or LM Studio version bump, when a model that used to work now truncates, or when a config edit appears to do nothing."
+description: "Use when tuning local single-GPU inference — VRAM-fitting context windows, aligning LM Studio defaults with client configs, or diagnosing slow/verbose/truncating models and missing tool calls after upgrades."
 license: MIT
 compatibility: "Linux, macOS, or WSL2 with LM Studio installed; Python 3.11+ stdlib only; NVIDIA/AMD GPU tooling optional"
 metadata:

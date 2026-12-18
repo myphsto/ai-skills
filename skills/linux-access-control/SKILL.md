@@ -1,6 +1,6 @@
 ---
 name: linux-access-control
-description: "Use when creating, revoking, or auditing Linux users, groups, SSH keys, sudo/wheel access, PAM settings, SELinux user mappings, or file permissions. Use linux-firewall-ssl for firewall and TLS policy and linux-intrusion-detection for active threat response."
+description: "Use when managing Linux users, groups, SSH keys, sudo/wheel access, PAM/SELinux, file permissions; firewall/TLS to linux-firewall-ssl, threat response to linux-intrusion-detection."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

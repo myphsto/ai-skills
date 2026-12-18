@@ -1,6 +1,6 @@
 ---
 name: linux-container-deployment
-description: "Use when running, updating, debugging, or supervising containers and Compose/Quadlet stacks on Debian/Ubuntu or RHEL-family hosts. Covers lifecycle, health, volumes, and systemd; use linux-container-engine for setup and linux-image-hygiene for pruning."
+description: "Use when running/updating/debugging/supervising containers and Compose/Quadlet stacks — lifecycle, health, volumes, systemd; engine setup to linux-container-engine, pruning to linux-image-hygiene."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

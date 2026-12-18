@@ -1,6 +1,6 @@
 ---
 name: linux-log-management
-description: "Use when inspecting time-bounded journald or service logs, correlating web/database/security events, or managing logrotate retention; use linux-troubleshooting for multi-subsystem incidents."
+description: "Use when time-bounded journald/service log inspection, correlating web/database/security events, or logrotate retention; multi-subsystem incidents to linux-troubleshooting."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

@@ -25,6 +25,7 @@ import os
 import platform
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -70,9 +71,14 @@ def topology() -> dict:
     if gw:
         probes[f"gateway ({gw})"] = f"http://{gw}:1234/v1/models"
     reachable = {}
+    opener = urllib.request.build_opener()
     for label, url in probes.items():
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            reachable[label] = f"unsupported URL scheme ({parsed.scheme or 'none'})"
+            continue
         try:
-            with urllib.request.urlopen(url, timeout=2) as resp:
+            with opener.open(parsed.geturl(), timeout=2) as resp:
                 reachable[label] = f"up (HTTP {resp.status})"
         except urllib.error.HTTPError as e:
             # 401 still means the server is there and wants a key.

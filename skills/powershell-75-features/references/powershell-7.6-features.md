@@ -74,22 +74,7 @@ Get-Command -Name $myCommandNames -ExcludeModule $myModuleName
 
 ## PSResourceGet
 
-PSResourceGet is the modern package-management module bundled with PowerShell 7.4+. It is a separately-versioned coordinated release that tracks the host version you are on (e.g. PowerShell 7.6.x ships PSResourceGet v1.2.0, 7.5.x ships v1.1.1, 7.4.x ships 1.0.x). Exact version varies by install, so always check with the command below — do not assume a specific number.
-
-```powershell
-# Check PSResourceGet version
-Get-Module Microsoft.PowerShell.PSResourceGet -ListAvailable
-
-# New-style commands replace the PowerShellGet equivalents
-Install-PSResource -Name Az -Scope CurrentUser
-Find-PSResource -Name "*Azure*"         # replaces Find-Module
-Update-PSResource -Name Az              # replaces Update-Module
-Get-InstalledPSResource                 # replaces Get-InstalledModule
-
-# Azure Artifacts / private feed with a credential
-$credential = Get-Credential   # or a PSCredential backed by Microsoft.PowerShell.SecretManagement
-Install-PSResource -Name "MyModule" -Repository "PrivateFeed" -Credential $credential -Prerelease
-```
+The 7.6 host ships the same bundled module as 7.4/7.5 (coordinated release; exact version varies per install — check, don't assume). Full command set (`Install-PSResource` / `Find-PSResource` / `Update-PSResource`), private-feed setup with a credential, and SecretManagement best practices: [ps75-features.md § Modern Package Management](ps75-features.md#modern-package-management) — the canonical section for all 7.x hosts.
 
 ## DSC in PowerShell
 
@@ -116,7 +101,7 @@ $text = "Hello World"
 $text.IndexOfAny($chars)   # 1 (position of 'e')
 ```
 
-Note: measured performance shows **no startup or pipeline gains in 7.6 over 7.5** (see the performance table below). Treat any "faster startup / faster pipelines in 7.6" claim as unsubstantiated.
+Note: measured performance shows **no startup or pipeline gains in 7.6 over 7.5** — full measured table and guidance: [cicd-benchmarks.md §Performance Benchmarks](cicd-benchmarks.md#performance-benchmarks). Treat any "faster startup / faster pipelines in 7.6" claim as unsubstantiated.
 
 ## Experimental Features in 7.6.5
 
@@ -206,14 +191,7 @@ function Get-ClipboardItems {
 
 ## Performance Comparison: 7.4 vs 7.5 vs 7.6 (measured)
 
-| Operation | 7.4.19 | 7.5.10 | 7.6.5 | Notes |
-|-----------|--------|--------|-------|-------|
-| `+=` in loop (10K) | 557–566 ms | 24–28 ms | 25–29 ms | ~20x faster; a **7.5** feature |
-| Cold startup | ~0.20–0.21 s | ~0.19–0.23 s | ~0.21–0.22 s | flat; 7.6 is NOT faster |
-| Large pipeline (100K) | 300–310 ms | 264–271 ms | 309–320 ms | small 7.5 gain (~12%); 7.6 back to 7.4 level |
-| Module loading (import) | 34–35 ms | 35–36 ms | 35–37 ms | negligible |
-
-Memory-usage improvements are not substantiated by measured evidence; do not claim them.
+Headline results: the `+=` optimization is a **7.5** feature, and 7.6 shows no measurable startup or pipeline gains over 7.5 — memory-improvement claims are not substantiated by measured evidence. Full table (`+=` 10K appends, cold start, 100K pipeline, module load), the "do not claim" list, .NET runtime notes, and a reproducible `Measure-Command` recipe: [cicd-benchmarks.md §Performance Benchmarks](cicd-benchmarks.md#performance-benchmarks).
 
 ## Resources
 

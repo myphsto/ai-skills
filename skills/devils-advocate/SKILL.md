@@ -1,6 +1,6 @@
 ---
 name: devils-advocate
-description: "Use when the user asks for devil's advocate, hostile critic, hole-poking, argument teardown, challenge this reasoning, counter-argument, or the strongest critique of a feature, design, plan, branch, repo, or implementation decision (also triggers on potato in critique context). Stress-tests arguments by exposing logic holes, weak assumptions, and serious opposing positions."
+description: "Use when asked for devil's advocate, hole-poking, or the strongest critique of an argument, design, plan, branch, or decision — exposes logic holes, weak assumptions, opposing positions."
 license: MIT
 metadata:
   author: myphsto

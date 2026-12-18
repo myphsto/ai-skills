@@ -1,6 +1,6 @@
 ---
 name: powershell-2025-changes
-description: "Use when PowerShell scripts fail due to 2025 breaking changes - retired MSOnline/AzureAD modules, missing WMIC commands, Test-Json schema validation breaks, PSSnapin requirement failures; provides migration guidance. Not for current features (use powershell-75-features), security hardening (use powershell-security), or general scripting (use powershell-master)."
+description: "Use when PowerShell scripts fail on 2025 breaking changes — retired MSOnline/AzureAD modules, missing WMIC, Test-Json schema breaks, PSSnapin failures; current features to powershell-75-features."
 license: MIT
 compatibility: "Windows with PowerShell 5.1 or 7+; PowerShell 7.4+ for Test-Json and PSSnapin changes"
 metadata:

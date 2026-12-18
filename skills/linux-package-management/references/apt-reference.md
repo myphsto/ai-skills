@@ -443,14 +443,7 @@ sudo apt update && sudo apt install terraform
 
 ### Pin a package to a specific origin
 
-```bash
-sudo tee /etc/apt/preferences.d/nodejs > /dev/null <<'EOF'
-Package: nodejs
-Pin: origin deb.nodesource.com
-Pin-Priority: 1001
-EOF
-apt-cache policy nodejs
-```
+File syntax (`Package:` / `Pin: origin ...` / `Pin-Priority`), the full priority table, and this same nodejs/nodesource example at priority 1001 are documented in [Pinning with /etc/apt/preferences.d/](#pinning-with-etcaptpreferencesd). Verify any pin afterwards with `apt-cache policy <pkg>`.
 
 ### List packages installed from a specific repo
 

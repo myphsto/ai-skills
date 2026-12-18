@@ -1,6 +1,6 @@
 ---
 name: linux-cloud-init
-description: "Use when authoring, validating, or debugging cloud-init user-data, Ubuntu autoinstall, or RHEL-family Kickstart for first-boot provisioning. Use linux-server-provisioning for interactive post-boot setup."
+description: "Use when authoring, validating, debugging cloud-init user-data, Ubuntu autoinstall, RHEL Kickstart for unattended first boot; interactive post-boot to linux-server-provisioning."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

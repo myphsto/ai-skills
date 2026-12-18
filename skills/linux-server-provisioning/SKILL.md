@@ -1,6 +1,6 @@
 ---
 name: linux-server-provisioning
-description: "Use when interactively provisioning a fresh Debian/Ubuntu or RHEL-family server after first boot, including identity, admin access, updates, firewall, services, and verification. Use linux-cloud-init for unattended first boot."
+description: "Use when interactively provisioning a fresh server after first boot — identity, admin access, updates, firewall, services, verification; unattended first boot to linux-cloud-init."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

@@ -1,6 +1,6 @@
 ---
 name: linux-inmemory-stores
-description: "Use when installing, securing, sizing, or diagnosing Redis or Memcached on Debian/Ubuntu or RHEL-family hosts; covers bind/auth, eviction, and Redis persistence. Use linux-mysql-mariadb for relational databases and linux-firewall-ssl for host policy."
+description: "Use when installing, securing, sizing, diagnosing Redis/Memcached — bind/auth, eviction, persistence; relational work to linux-mysql-mariadb and host policy to linux-firewall-ssl."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

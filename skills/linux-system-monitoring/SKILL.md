@@ -1,6 +1,6 @@
 ---
 name: linux-system-monitoring
-description: "Use when taking a read-only host-health snapshot or investigating CPU, memory, I/O, network, process, and backup pressure; use linux-troubleshooting for incident branching and linux-log-management for local log analysis."
+description: "Use when read-only host-health snapshots or investigating CPU, memory, I/O, network, process, backup pressure; incident branching to linux-troubleshooting and log analysis to linux-log-management."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

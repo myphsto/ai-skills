@@ -1,6 +1,6 @@
 ---
 name: linux-zfs
-description: "Use when creating or managing ZFS pools, choosing vdev layouts (mirror, RAIDZ, stripe), setting dataset properties (compression, quotas, ACLs, encryption), taking ZFS snapshots or clones, replicating with zfs send/receive, or diagnosing pool health (scrub, resilver, disk replacement) on Debian/Ubuntu or the RHEL family."
+description: "Use when ZFS pools/datasets — vdev layout (mirror, RAIDZ, stripe), compression, quotas, ACLs, encryption, snapshots/clones, send/receive replication, scrub/resilver health."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root required; zfsutils-linux + matching kernel module (EPEL kmod-zfs on RHEL)"
 metadata:

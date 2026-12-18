@@ -99,7 +99,7 @@ Destructive — discards everything written since the snapshot. On Fedora,
 ## 5. ZFS: datasets and snapshots
 
 For day-to-day ZFS pool and dataset management (layouts, properties,
-replication, health) see the dedicated [`linux-zfs`](../linux-zfs/SKILL.md)
+replication, health) see the dedicated [`linux-zfs`](../../linux-zfs/SKILL.md)
 skill — this section covers snapshots only.
 
 ```bash

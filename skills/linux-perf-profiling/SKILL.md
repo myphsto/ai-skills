@@ -1,6 +1,6 @@
 ---
 name: linux-perf-profiling
-description: "Use when diagnosing a Linux performance regression or bottleneck with load, vmstat, iostat, mpstat, pidstat, sar, and perf on Debian/Ubuntu or RHEL-family hosts. Produces read-only evidence before any tuning; hand changes to linux-sysctl-tuning."
+description: "Use when diagnosing a Linux performance regression with load, vmstat, iostat, mpstat, pidstat, sar, perf — read-only evidence first; persistent sysctls to linux-sysctl-tuning."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

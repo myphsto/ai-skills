@@ -1,6 +1,6 @@
 ---
 name: linux-container-engine
-description: "Use when installing, configuring, hardening, or diagnosing Docker or Podman engines on Debian/Ubuntu or RHEL-family hosts. Covers daemon/rootless mode, registries, storage, and sockets; use linux-container-deployment to run workloads."
+description: "Use when installing, configuring, hardening, diagnosing Docker/Podman engines — daemon/rootless mode, registries, storage, sockets; running workloads to linux-container-deployment."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

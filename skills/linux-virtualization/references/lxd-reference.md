@@ -59,7 +59,7 @@ For unattended provisioning (cloud-init, Ansible), feed a YAML preseed:
 cat <<'EOF' | sudo lxd init --preseed
 config:
   core.https_address: "[::]:8443"
-  core.trust_password: "change-this-long-secret"
+  core.trust_password: "<your-trust-password>"
 networks:
   - name: lxdbr0
     type: bridge

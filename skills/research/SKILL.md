@@ -1,6 +1,6 @@
 ---
 name: research
-description: "Use when researching any topic, looking up information, making factual claims, citing sources, or answering questions that require external knowledge or evidence. Also triggers when the user asks for facts, data, statistics, comparisons, or recommendations backed by sources."
+description: "Use when researching any topic or making factual claims needing external knowledge, data, statistics, comparisons, recommendations with sources."
 license: MIT
 metadata:
   author: myphsto

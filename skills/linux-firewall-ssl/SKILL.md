@@ -1,6 +1,6 @@
 ---
 name: linux-firewall-ssl
-description: "Use when inspecting or changing UFW/firewalld policy, issuing or renewing Certbot certificates, or validating host TLS exposure; use linux-webstack for application-server faults."
+description: "Use when inspecting/changing UFW/firewalld policy, issuing/renewing Certbot certificates, or validating host TLS exposure; application-server faults to linux-webstack."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

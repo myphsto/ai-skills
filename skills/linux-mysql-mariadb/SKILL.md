@@ -1,6 +1,6 @@
 ---
 name: linux-mysql-mariadb
-description: "Use when installing, securing, tuning, backing up, restoring, or diagnosing MySQL or MariaDB on Debian/Ubuntu or RHEL-family hosts. Covers InnoDB, logical dumps, binlogs, and PITR; use linux-postgresql for PostgreSQL."
+description: "Use when installing, securing, tuning, backing up, restoring, diagnosing MySQL/MariaDB — InnoDB, logical dumps, binlogs, PITR; PostgreSQL to linux-postgresql."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

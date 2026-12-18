@@ -28,7 +28,7 @@ MAX_DESCRIPTION_LENGTH = 1024
 MAX_COMPATIBILITY_LENGTH = 500
 
 # Advisory (non-fatal) thresholds
-ADVISORY_DESCRIPTION_LENGTH = 500
+ADVISORY_DESCRIPTION_LENGTH = 240
 # Hermes-family agents render only the first ~60 chars of a description in their
 # skill list; keep the trigger phrase inside that window.
 ADVISORY_TRIGGER_WINDOW = 57
@@ -94,7 +94,7 @@ def advise_skill(skill_path, frontmatter, description, body, body_lines, evals):
         warnings.append(
             f"Description is {len(description)} chars — trim toward what the skill does + when to use it "
             f"(descriptions load at startup for every skill, and long ones are among the first "
-            f"shortened in crowded agent skill lists)"
+            f"shortened in crowded agent skill lists; the whole collection shares an ~8k char listing budget)"
         )
     low_desc = description.lower()
     trigger_positions = [pos for pos in (low_desc.find(p) for p in TRIGGER_PATTERNS) if pos != -1]

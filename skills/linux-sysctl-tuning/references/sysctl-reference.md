@@ -243,8 +243,7 @@ Nginx you need to raise this too.
 
 ### `net.ipv4.tcp_fin_timeout = 30`
 
-How long an orphaned FIN-WAIT-2 socket waits before being closed.
-Default is 60; 30 is safer under a slow-drain attack.
+Orphaned FIN-WAIT-2 socket timeout. Canonical rationale and drop-in snippet live in [sysctl-tuning-reference.md §tcp_fin_timeout](sysctl-tuning-reference.md#netipv4tcp_fin_timeout) — treat that entry as the single source of truth.
 
 ### `net.ipv4.tcp_keepalive_time = 300`
 
@@ -259,18 +258,7 @@ compliant. Helps hosts that make many outbound HTTP calls.
 
 ## Memory
 
-### `vm.swappiness = 10`
-
-Prefer keeping working set in RAM; swap only when necessary. On a
-dedicated MySQL/PHP server this prevents swap thrashing under pressure.
-`0` is too aggressive (disables swapping even when it would help);
-`10`–`20` is the sweet spot.
-
-### `vm.overcommit_memory = 0`
-
-Default heuristic overcommit. Leave unchanged; Redis and MySQL expect it.
-`1` (always allow) is only correct for Redis-dedicated hosts where you
-have manually accepted the trade-off.
+Memory tuning (`vm.swappiness`, dirty-ratio pair, `vm.overcommit_memory`) is canonical in [sysctl-tuning-reference.md §Memory behaviour](sysctl-tuning-reference.md#memory-behaviour) — including the "never 0" swappiness warning and per-mode overcommit guidance for MySQL/PHP vs Redis-dedicated hosts.
 
 ### `vm.min_free_kbytes`
 

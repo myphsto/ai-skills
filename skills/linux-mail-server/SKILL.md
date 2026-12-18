@@ -1,6 +1,6 @@
 ---
 name: linux-mail-server
-description: "Use when operating or diagnosing Postfix, Exim, Dovecot, SMTP submission, mail queues, TLS, or SPF/DKIM/DMARC on a Linux mail host. Use linux-network-admin for general reachability and linux-dns-server when the task is authoritative zone operation."
+description: "Use when operating/diagnosing Postfix, Exim, Dovecot, SMTP submission, mail queues, TLS, SPF/DKIM/DMARC; reachability to linux-network-admin and hosted zones to linux-dns-server."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

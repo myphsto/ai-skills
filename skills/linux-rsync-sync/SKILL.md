@@ -1,6 +1,6 @@
 ---
 name: linux-rsync-sync
-description: "Use when designing, previewing, running, or verifying rsync copies, mirrors, offsite transfers, or hard-linked backups on Debian/Ubuntu or RHEL-family hosts. Covers SSH, filters, deletion, checksums, and resume; use linux-archive-integrity for tar archives."
+description: "Use when rsync copies, mirrors, offsite transfers, hard-linked backups — design, preview, run, verify; SSH, filters, deletion, checksums, resume; tar archives to linux-archive-integrity."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

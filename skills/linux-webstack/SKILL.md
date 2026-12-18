@@ -1,6 +1,6 @@
 ---
 name: linux-webstack
-description: "Use when installing, configuring, tuning, or diagnosing the shared Nginx, Apache/httpd, PHP-FPM, or Node.js service stack on Linux. Use linux-site-deployment for one site's release and linux-service-management for generic systemd operations."
+description: "Use when installing/configuring/tuning/diagnosing the shared Nginx/Apache/PHP-FPM/Node.js stack; a single site's release to linux-site-deployment and generic systemd ops to linux-service-management."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

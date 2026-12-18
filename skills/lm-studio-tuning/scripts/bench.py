@@ -27,6 +27,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 NEEDLE = "MAGENTA-ORCHID-4417"
@@ -37,8 +38,12 @@ def stream(base: str, payload: dict, timeout: int,
     headers = {"Content-Type": "application/json"}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
+    endpoint = base.rstrip("/") + "/v1/chat/completions"
+    parsed = urllib.parse.urlsplit(endpoint)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"only http(s) endpoints are supported, got: {parsed.scheme or 'no-scheme'}")
     req = urllib.request.Request(
-        base.rstrip("/") + "/v1/chat/completions",
+        endpoint,
         data=json.dumps(payload).encode(),
         headers=headers,
     )
@@ -48,7 +53,8 @@ def stream(base: str, payload: dict, timeout: int,
     text, reasoning = [], []
     usage = {}
     finish_reason = None
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    opener = urllib.request.build_opener()
+    with opener.open(req, timeout=timeout) as r:
         for raw in r:
             line = raw.decode("utf-8", "replace").strip()
             if not line.startswith("data:"):

@@ -1,6 +1,6 @@
 ---
 name: linux-image-hygiene
-description: "Use when measuring or reclaiming Docker/Podman storage and scheduling safe cleanup on Debian/Ubuntu or RHEL-family hosts. Covers images, cache, networks, and authorised volume pruning; use linux-container-engine for engine setup."
+description: "Use when measuring/reclaiming Docker/Podman storage and scheduling safe cleanup — images, cache, networks, authorised volume pruning; engine setup to linux-container-engine."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

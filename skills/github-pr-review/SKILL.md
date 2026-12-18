@@ -1,6 +1,6 @@
 ---
 name: github-pr-review
-description: "Use when asked to review a GitHub PR (URL, number, or diff), run a local draft/preflight review before push or PR creation, assess merge readiness, draft code-review comments, or post confirmed findings through gh. Reviews pull requests and pre-push branch diffs into actionable code-review findings, inline comment drafts, or summary feedback."
+description: "Use when reviewing a GitHub PR or pre-push diff for merge readiness; turns findings into code-review comments, inline drafts, or summary feedback via gh."
 license: MIT
 compatibility: "Requires the gh CLI (authenticated), git, and network access to GitHub"
 metadata:

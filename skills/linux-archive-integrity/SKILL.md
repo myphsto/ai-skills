@@ -1,6 +1,6 @@
 ---
 name: linux-archive-integrity
-description: "Use when creating, signing, encrypting, listing, comparing, or restoring metadata-preserving tar archives on Debian/Ubuntu or RHEL-family hosts. Covers ACLs, xattrs, incrementals, and verification; use linux-rsync-sync for file-tree mirrors."
+description: "Use when creating, signing, encrypting, listing, comparing, or restoring metadata-preserving tar archives — ACLs, xattrs, incrementals; file-tree mirrors to linux-rsync-sync."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:
@@ -204,25 +204,12 @@ van Vugt, RHCSA 8 Cert Guide).
 
 ## Optional GPG Signing / Encryption
 
-```bash
-# Detached signature (tamper-evidence; recipients verify with your public key)
-gpg --detach-sign --armor /backups/www-$(date +%F).tar.gz
-gpg --verify /backups/www-$(date +%F).tar.gz.asc /backups/www-$(date +%F).tar.gz
-
-# Symmetric encryption for an offsite copy (AES256, passphrase from a 0600 file)
-gpg --batch --symmetric --cipher-algo AES256 \
-    --passphrase-file ~/.backup-encryption-key \
-    -o /backups/www-$(date +%F).tar.gz.gpg /backups/www-$(date +%F).tar.gz
-```
-
-Key hygiene (store the key off the server, never in the backup it unlocks) is
+Detached signatures for tamper-evidence and AES256 encryption of offsite
+copies (passphrase file kept 0600). Full commands live with the incremental
+workflow in [`references/incremental-and-verify.md` §6](references/incremental-and-verify.md).
+Key hygiene — store the key off the server, never in the backup it unlocks — is
 covered in
 [`../linux-disaster-recovery/references/backup-strategy.md`](../linux-disaster-recovery/references/backup-strategy.md).
-
-[GROUNDING-GAP: Modern dedup/snapshot backup tools — borg and restic — supersede
-hand-rolled tar incrementals for many use cases (dedup, encryption, prune
-policies). Not covered here; from upstream borg/restic docs; deepen with UNIX &
-Linux System Administration Handbook.]
 
 Full tar flag reference: [`references/tar-reference.md`](references/tar-reference.md).
 

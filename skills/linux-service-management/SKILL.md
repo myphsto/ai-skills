@@ -1,6 +1,6 @@
 ---
 name: linux-service-management
-description: "Use when operating or diagnosing systemd units, timers, targets, journal logs, restart policy, dependencies, or cgroup limits. Use a service-specific skill for application configuration and linux-virtualization for VM or system-container lifecycle."
+description: "Use when operating/diagnosing systemd units, timers, targets, journal logs, restart policy, cgroup limits; app config to service-specific skills and VM lifecycle to linux-virtualization."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

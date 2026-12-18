@@ -1,6 +1,6 @@
 ---
 name: linux-intrusion-detection
-description: "Use when operating fail2ban, investigating its bans, or running qualified rkhunter/chkrootkit checks. Compliance-grade auditing (auditd, AIDE) is outside this skill set."
+description: "Use when operating fail2ban, investigating bans, or running qualified rkhunter/chkrootkit checks; compliance-grade auditing (auditd, AIDE) is out of scope."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

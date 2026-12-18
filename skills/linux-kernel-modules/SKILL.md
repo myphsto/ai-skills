@@ -1,6 +1,6 @@
 ---
 name: linux-kernel-modules
-description: "Use when inspecting, loading, unloading, parameterising, persisting, or blacklisting Linux kernel modules on Debian/Ubuntu or RHEL-family hosts. Covers dependencies and initramfs; use linux-sysctl-tuning for measured runtime kernel parameters."
+description: "Use when inspecting, loading, unloading, parameterising, persisting, blacklisting kernel modules — dependencies and initramfs included; runtime parameters to linux-sysctl-tuning."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

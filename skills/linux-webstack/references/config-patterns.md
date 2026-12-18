@@ -659,7 +659,7 @@ Companion environment file `/etc/<service-name>.env` (root:root, 0600):
 ```bash
 NODE_ENV=production
 PORT=3001
-DATABASE_URL=postgres://user:pass@127.0.0.1:5432/dbname
+DATABASE_URL=postgres://<credentials>@127.0.0.1:5432/<dbname>
 JWT_SECRET=<random-64-bytes>
 LOG_LEVEL=info
 ```

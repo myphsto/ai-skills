@@ -1,6 +1,6 @@
 ---
 name: linux-troubleshooting
-description: "Use when triaging a production Linux incident across CPU, memory, disk, services, web, database, TLS, backups, or deployments; route resource findings to linux-system-monitoring and recovery to linux-disaster-recovery."
+description: "Use when triaging a production Linux incident across CPU, memory, disk, services, web, database, TLS, backups; resource findings go to linux-system-monitoring and restores to linux-disaster-recovery."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:

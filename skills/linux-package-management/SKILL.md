@@ -1,6 +1,6 @@
 ---
 name: linux-package-management
-description: "Use when installing, upgrading, pinning, removing, or diagnosing packages and repositories with apt, dnf, snap, Flatpak, or automatic updates. Use linux-server-provisioning for a complete new-server sequence."
+description: "Use when installing, upgrading, pinning, removing packages/repos — apt, dnf, snap, Flatpak, automatic updates; full new-server sequences to linux-server-provisioning."
 license: MIT
 compatibility: "Linux (Debian/Ubuntu or RHEL family); root for most operations"
 metadata:
