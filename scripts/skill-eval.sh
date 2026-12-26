@@ -20,7 +20,6 @@ exec skillevaluator validate "$skill_path" \
   --continue-on-failure \
   --skip security \
   --policy scripts/skill-eval-policy.yaml \
-  --pii-waivers pii-waivers.yaml \
   --max-attempts-total "${MAX_ATTEMPTS_TOTAL:-4}" \
   --max-judge-calls "${MAX_JUDGE_CALLS:-30}" \
   --max-agent-tokens "${MAX_AGENT_TOKENS:-120000}" \

@@ -6,8 +6,7 @@
 # noise here); real secret/credential risk still gates via the Gitleaks scan and the PII
 # scan, whose credential category cannot be waived. The override below stays as a safety
 # net so any security-categorized finding from remaining static checks is visible but not
-# blocking. Known example PII values are handled via reviewed waivers (pii-waivers.yaml)
-# so real, non-example personal data still blocks.
+# blocking.
 profile: ai-skills
 
 severity_overrides:
